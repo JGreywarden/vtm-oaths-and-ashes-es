@@ -9,6 +9,10 @@ MAGIC, VERSION = 0xFAB11BAF, 39
 # firma y versión; después, posición, tamaño y número de la tabla y del bloque de literales
 HEAD = struct.Struct("<II6i")
 
+# marcas que el código busca en el texto de una misión para sacar su nombre: su traducción
+# tiene que ser la que llevan las misiones traducidas, con su salto de línea
+MARKS = frozenset({"dbfc918d14bf", "e25954ca3e2b", "14b88ec9b676"})
+
 # lista cerrada: ids de los literales que son texto en pantalla. un literal se comparte con
 # todo el código, así que solo entra aquí tras comprobar que no hace de clave interna
 # (nombre de archivo, valor guardado en la partida o nombre de una acción del mando).
@@ -21,13 +25,12 @@ VISIBLE = frozenset(
         "e10fc58473cd",
         "cd0c1d67d65f",
         "8db07e99a45b",
-        # historial de autoguardado (parche del 15-11-2026): el más reciente y los demás, que
-        # el parche del 16-11-2026 pasó de «older» a «other». entran por su forma de etiqueta;
-        # el uso en el código no se ha comprobado
-        "aabc616b203d",
-        "bd7779be62ec",
-        # el guardado vigente encabeza la lista de cargar partida (visto en el juego)
-        "14af39732c7e",
+        # historial de autoguardado (parche del 28-11-2026): «latest | » o «current | »,
+        # «after: » con el nombre de la misión y «night {0}»; los une una sola función
+        "9c0c6c91641e",
+        "92ccfd332f2a",
+        "a0b65720ec15",
+        "41aceebff153",
         # nombre del capítulo en la ranura y en el registro de conversaciones
         "c53cc8aec774",
         "60e65a2fefe7",
@@ -62,6 +65,7 @@ VISIBLE = frozenset(
         "beb19e2a881b",
         "04a212215ef9",
     }
+    | MARKS
 )
 
 

@@ -63,7 +63,8 @@ Tres pasos, cada uno un módulo pequeño de `tools/`:
 Módulos de apoyo: `cadenas` (cadenas serializadas e `id`), `esquemas` (formato de cada clase
 con texto, solo datos), `lector` (lee un objeto con su esquema y sustituye textos), `juego`
 (borde con UnityPy), `literales` (textos del código, en `global-metadata.dat`), `respaldo` y
-`traducciones` (lectura de `.jsonl` y reparto por archivo).
+`traducciones` (lectura de `.jsonl` y reparto por archivo). `letras` es la tabla de anchos
+de letra de la fuente del diálogo, solo datos.
 
 Formato de traducción, una cadena por línea:
 
@@ -101,7 +102,9 @@ guarda el `buildid` de Steam al que pertenece el respaldo; si el instalado es ot
 y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían dos versiones.
 
 1. Con el juego cerrado y el visto bueno del usuario, `python -m tools.respaldo`: sustituye
-   `respaldo/` por los archivos instalados y regenera `tools/hashes.json`.
+   `respaldo/` por los archivos instalados y regenera `tools/hashes.json`. Antes hay que
+   copiar `originales/` fuera del repo: es lo único que permite ver después qué cadenas ha
+   cambiado el parche.
 2. Si avisa de que algún archivo sigue parcheado por el mod (Steam solo repone lo que
    cambia; lo sabe por `.construido.json`), el usuario verifica la integridad de los
    archivos en Steam y se repite el paso 1.
@@ -114,13 +117,20 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
 ### Datos técnicos del juego (verificados)
 
 - Unity 6000.3.17f1, IL2CPP, sin árboles de tipos: los `MonoBehaviour` se tratan como bytes.
-- Versión de referencia: `buildid` 26726684 de Steam (parche del 17-11-2026, sin notas).
-  Cambió 57 cadenas por 61 nuevas en 23 archivos: 14 líneas de 9 escenas ya traducidas de
+- Versión de referencia: `buildid` 26779970 de Steam (instalado el 28-11-2026; reúne los
+  parches publicados desde el 18-11-2026). Cambió 41 cadenas por 62 nuevas en 19 archivos
+  (Oraya en `DTA1-P3-11`, una opción de `DTL-FEEDINGBOAT`, las partes 6 y 7 del acto 2,
+  tres escenas sin traducir, el efecto de las cuatro infusiones y tres fichas del diario)
+  y, por primera vez, **tres formatos**: el nodo de escena, la misión y la banda (ver
+  abajo). Quitó las tres etiquetas del historial de autoguardado y trajo otras. Lo demás
+  de sus notas (reescritura de misiones políticas, prólogo y acto 1) ya venía en los
+  parches anteriores. El anterior, 26726684 (17-11-2026, sin notas), cambió 57 cadenas
+  por 61 nuevas en 23 archivos: 14 líneas de 9 escenas ya traducidas de
   los actos 0 y 1 (entre ellas, la mano que pierde Alice pasa a ser la izquierda), textos
   de 12 escenas sin traducir de los actos 2 y 3, y 12 textos de misión del acto 1, que
   ahora llevan delante «PRESENT: ALICE» o «EARLIER: LENZ'S ACCOUNT»; añadió un aviso
   emergente (`FinalAct2FeedingWarning`). No cambió ningún literal de la lista `VISIBLE`.
-  Parches anteriores: 26698024 (16-11-2026) cambió 40 cadenas por 43 nuevas (opciones del
+  Más antiguos: 26698024 (16-11-2026) cambió 40 cadenas por 43 nuevas (opciones del
   prólogo y de la parte 3 del acto 1, 11 escenas sin traducir y 6 textos de misiones),
   quitó el nombre de líder añadido a la banda Zahir-Kara y cambió el literal «Older
   autosave {0}» por «Other autosave {0}»; 26674484 (15-11-2026)
@@ -128,8 +138,8 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
   «High-quality Textures» y añadió el historial de autoguardado; 26657688 (14-11-2026)
   reescribió parte del acto 1 (unas 180 cadenas nuevas en 22 escenas), eliminó `DTA1-P0-3`,
   añadió a 22 misiones el aviso «this mission ends the night» y una opción de menú;
-  26625395 (12-11-2026) partió `DTA1-P2-3` en `DTA1-P2-3A` y `DTA1-P2-3B`. En los cinco
-  casos Steam repuso todos los archivos con texto y todos los esquemas siguieron valiendo.
+  26625395 (12-11-2026) partió `DTA1-P2-3` en `DTA1-P2-3A` y `DTA1-P2-3B`. En los seis
+  casos Steam repuso todos los archivos con texto; los esquemas valieron hasta el 26779970.
 - Cadena serializada: longitud `int32` little-endian + UTF-8 + relleno con ceros hasta
   múltiplo de 4.
 - Lectura y escritura: `obj.get_raw_data()`, `obj.set_raw_data()`, `serialized_file.save()`.
@@ -139,7 +149,9 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
 - **El texto visible se localiza por esquema, no por heurística.** `tools/esquemas.py`
   describe campo a campo cada clase con texto y el lector exige consumir el objeto exacto.
   La sustitución es por posición: una línea igual a un identificador no se confunde con él.
-- Escena (`DialogueTreeSO`): lista de nodos; cada nodo tiene líneas y opciones.
+- Escena (`DialogueTreeSO`): lista de nodos; cada nodo tiene líneas y opciones y, desde el
+  parche 26779970, acaba con el nombre de otro nodo (vacío salvo en tres nodos de
+  `DTA2-P3-7`).
   - Línea: número, hablante, texto, dos claves de retrato (`THOMASGREY`), dos claves de fondo
     (`OPERABALCONY`), música y eventos.
   - Opción: texto, nodo de destino, texto de opción bloqueada, condiciones y eventos (aquí
@@ -148,7 +160,8 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
     de la clave de retrato (`MADAMEKIEZ`). Se traduce.
   - El texto de opción bloqueada mezcla mensajes (`Hunger too high`) con notas de desarrollo
     (`Alice got map`); está por confirmar jugando si se ve en pantalla.
-  - Etiquetas presentes: solo `<i>` y `<b>`. Las escenas no tienen saltos de línea. Hay 15
+  - Etiquetas presentes: solo `<i>` y `<b>`. Las escenas no tienen saltos de línea, salvo una
+    línea de `DTA2-P7-2` que acaba en uno (la traducción lo conserva). Hay 15
     líneas con espacios de ancho cero y 2 hablantes con espacios duros: son restos de edición
     y no se reproducen en la traducción.
 - Las 294 escenas están en `resources.assets`:
@@ -164,12 +177,29 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
 - Interfaz: diario (`JournalSubCategory`, `JournalMainCategory`), misiones
   (`MainStoryMissionData`, `PoliticalPlayMissionData`), fórmulas (`FormulaDefinitionSO`),
   distritos y bandas (`DistrictInfo`, `GangInfo`) y textos sueltos (`TextMeshProUGUI`).
+- Misión: título, nombre y descripción. El nombre es nuevo (parche 26779970) y solo lo
+  llevan el prólogo y las `PLFINAL*` («Opera Auditorium», «Kreuzberg Takeover»). Por los
+  literales que usa el código, es lo que el historial de autoguardado pone tras «After: »;
+  en las demás misiones el nombre sale del primer renglón de la descripción, sin sus
+  marcas (deducido en `GameAssembly.dll`, sin comprobar en el juego).
+- Banda (`GangInfo`): acaba con dos listas de punteros; la segunda estaba vacía hasta el
+  parche 26779970 y el esquema antiguo la daba por un entero.
 - Archivos con texto (todos con respaldo y hash): `resources.assets`, `sharedassets1.assets`,
   `sharedassets3.assets`, `level1` a `level14` (`level8` son los créditos) y
   `il2cpp_data/Metadata/global-metadata.dat` (el respaldo conserva esa ruta).
 - No se traducen: los `UI.Text` (panel de depuración de Unity) ni los logros (en los archivos
   solo hay identificadores; el nombre y la descripción están en Steam).
 - Las fuentes del juego muestran bien `¿ ¡ ñ Ñ ü á é í ó ú « » — …` (comprobado en el juego).
+- Las fuentes van incrustadas en `resources.assets` como objetos `Font` con su TTF
+  (Cormorant Garamond Regular y Medium, Cormorant SC, OpenDyslexic). Los `TMP_FontAsset`
+  son dinámicos y no guardan tabla de glifos: los anchos se leen del TTF.
+- Cuadro de diálogo (`DialogueScreen/…/DialogueSection (1)/…/Content`, en
+  `sharedassets1.assets`): recuadro de 800 unidades, Cormorant Garamond Regular de
+  cuerpo 25, multiplicado por el «Tamaño texto» de las opciones. Con 1,1 caben
+  800 / 27,5 = 29,09 cuerpos por renglón, que es lo que cuadra con las capturas del
+  usuario (falta confirmar que 1,1 es el valor por defecto). La opción «Diálogo y diario
+  más grandes» usa otra pantalla, `DialogueHugeScreen` (1218 unidades, cuerpo 34), sin
+  medir en el juego.
 - Comprobado en el juego con una traducción de prueba (12-11-2026): se ven la línea, el texto
   de opción y la etiqueta de hablante traducidos, y cambiar la etiqueta no afecta al retrato
   ni al avance del diálogo.
@@ -190,6 +220,13 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
     `Slot{0}` (carpeta de la partida), los nombres de las acciones del mando (`Submit`,
     `Cancel`, `Navigate`…) y los nombres de variables. El aviso «… UPDATED!» une el título
     del diario con un literal; lo mismo «<banda> Leader:» y «Slot <n>».
+  - Marcas de misión (`MARKS` en `tools/literales.py`): el código busca en el texto de la
+    misión «PRESENT: ALICE\n», «EARLIER: LENZ'S ACCOUNT\n» y « - this mission ends the
+    night». Se traducen con la misma forma que llevan las misiones traducidas, salto de
+    línea incluido, y `tools.validar` da error si una misión no lleva la marca traducida.
+  - Historial de autoguardado: una sola función une «Latest | » o «Current | », «After: »
+    con el nombre de la misión, «Night {0}» y la fecha (`dd.MM HH:mm`, que no se toca).
+    «Night {0}» lo usan además las funciones de guardado que ya usaban «Prologue».
   - Quién usa un literal se averigua en `GameAssembly.dll`: cada literal tiene una casilla de
     8 bytes en `.data` con el valor `0xA0000001 + 2·índice`, y el código la lee con una
     dirección relativa; las funciones se delimitan con `.pdata`. El código propio del juego
@@ -197,7 +234,7 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
   - El juego enlaza solo los términos del diario dentro de los diálogos: busca el título de
     cada entrada (sin «The » ni «Clan » delante) con sufijos de plural ingleses.
 - El archivo reescrito pesa algo menos que el original; el juego lo carga sin problemas.
-- Volumen: 25.405 cadenas y 395.000 palabras en las escenas; 1.515 cadenas y 52.000 palabras
+- Volumen: 25.414 cadenas y 395.000 palabras en las escenas; 1.534 cadenas y 52.000 palabras
   en la interfaz (de ellas, 548 cadenas del diario).
 
 ## Código
@@ -220,16 +257,25 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
 - Además del código se validan los datos de `traduccion/` (`tests/test_datos.py`):
   - etiquetas (`<i>`, `<b>`…) y saltos de línea iguales que en el original;
   - mismos espacios al principio y al final, sin dobles espacios ni caracteres invisibles;
-  - las líneas de escena caben en el cuadro de diálogo (cuatro líneas de 76 caracteres);
+  - las líneas de escena caben en el cuadro de diálogo (cuatro líneas de 29,09 cuerpos
+    de letra, medidas con el ancho de cada letra en la fuente del juego),
+    aunque el original se pase; las de juego político, que van a la ventana de misión del
+    mapa, no ocupan más líneas que el original;
   - las opciones de escena caben en una línea (ancho 56, contando cada mayúscula como 1,4);
   - las etiquetas de hablante caben en una línea (22 caracteres);
+  - las etiquetas del menú de opciones caben en una línea (14 caracteres; 28 la de las
+    texturas, cuyo recuadro mide el doble);
   - los textos del mapa de influencia caben en su recuadro (13 líneas de 50 caracteres);
   - el párrafo de un aviso emergente con leyenda no ocupa más líneas que el original;
   - los textos del cuaderno del laboratorio no ocupan más líneas que el original (53
     caracteres por línea; una línea de efecto puede ocupar dos);
+  - las variantes H y HL de una parte, y las rutas alternativas (dos escenas de una parte
+    que comparten 15 cadenas o más), traducen igual el texto que comparten;
   - ninguna traducción vacía, ningún `id` repetido, mal formado o que no exista en el juego;
   - si el original contiene un término del glosario (`oficial` o `aprobado`), la traducción
     usa su forma aprobada, salvo excepción declarada con `sin_glosario`;
+  - donde el original de una misión lleva una marca que el código busca en su texto, la
+    traducción lleva esa marca tal como está traducida en `interfaz/codigo.jsonl`;
   - el glosario no tiene filas duplicadas ni mal formadas.
 - Las comprobaciones que comparan con el original necesitan `originales/` y solo se ejecutan
   en local; en GitHub Actions se comprueban el formato de los `.jsonl` y el glosario.
@@ -284,6 +330,8 @@ Decisiones de la interfaz y los sistemas que el usuario aprobó; valen para todo
 - Interfaz: «Opciones» para Settings y Options, «Diario», «Misiones» (no «Registro de
   misiones», que no cabe en la pestaña) y «Ranura» para los perfiles de guardado.
 - Botones cortos, como el original: NAVEGAR, ATRÁS, SIGUIENTE, ELEGIR, ACEPTAR, DESTILAR.
+- Menú de opciones: las etiquetas no pasan de 14 caracteres y se abrevian «Vol.» y
+  «Vel.» («Vol. música», «Vel. del texto»; aprobado el 16-12-2026).
 - Créditos: los cargos se traducen como áreas («Programación») y los nombres no se tocan.
 - Fichas del diario: `<b>Nacimiento</b>`, `<b>Abrazo</b>`, `<b>Ghoul desde</b>`,
   `<b>Generación</b>: 10.ª`, `<b>Afiliación</b>: Anarquistas (…)`.
@@ -303,12 +351,27 @@ Pendiente de comprobar jugando (si algo se ve mal, se corrige en su bloque):
   en `A3-P5-1`) y dónde sale «Bajos fondos de Berlín»;
 - literales del código que siguen en inglés por si son claves: los nombres de modo
   seguidos de « Mode on», «Choose », «End Mission» y el formato de fecha de la ranura;
-- las etiquetas del historial de autoguardado, que entraron en la lista `VISIBLE` por su
-  forma de etiqueta, sin comprobar su uso en `GameAssembly.dll`. «Otro autoguardado {0}» se
-  ve bien en la pantalla de cargar partida (comprobado el 16-11-2026). Desde ese parche la
-  lista la encabeza «Guardado actual» («Current save»), por comprobar; «Último
-  autoguardado» ya no salió en esa pantalla. Falta confirmar que los autoguardados se
-  siguen cargando.
+- las etiquetas del historial de autoguardado, que el parche 26779970 cambió enteras:
+  «Último | », «Actual | », «Tras: » y «Noche {0}» (uso comprobado en `GameAssembly.dll`).
+  Falta ver en la pantalla de cargar partida que la etiqueta cabe, que tras «Tras: » sale
+  el nombre de la misión en español y sin marcas («PRESENTE: ALICE», « - esta misión
+  termina la noche») y que los autoguardados se siguen cargando. Una partida guardada
+  antes del parche puede conservar la etiqueta en inglés.
+- el menú de opciones tras acortar sus etiquetas el 16-12-2026 (el usuario aprobó las
+  formas, falta verlas en pantalla). Cada etiqueta va en un
+  recuadro de una línea (150 unidades con letra de 24, unos 200 px en la captura del
+  usuario; 200 la del ambiente y 305 la de las texturas) y la fila siguiente se dibuja
+  justo debajo: «Volumen de música» y «Velocidad del texto» se partían y pisaban la fila
+  de abajo. Quedan «Color de texto», «Tamaño texto», «Vel. del texto», «Animar texto»,
+  «Modo dislexia» y «Vol. música», «Vol. efectos», «Vol. ambiente», «Vol. interfaz»;
+  `tools.validar` da como error la que pasa de 14 caracteres («no cabe en la etiqueta
+  del menú de opciones»). Sin medir: la etiqueta «Diálogo y diario más grandes», que va
+  fuera de las secciones y ya en inglés ocupa más de una línea, y el valor del modo de
+  pantalla (recuadro de 220 unidades; «Pantalla completa» cabe).
+- el efecto de las cuatro infusiones en el cuaderno del laboratorio, que el parche alargó
+  a dos renglones. El usuario lo vio el 16-12-2026: los dos renglones caben enteros, pero
+  acabar en «…al elegir una» parecía un corte, así que el final pasa a ser «…las opciones
+  de diálogo coléricas; al elegir una, se consume sola». Falta verlo así.
 
 ### Estilo aprobado en la fase 4
 
@@ -328,10 +391,18 @@ Decisiones de la historia que el usuario aprobó antes de traducir; valen para t
 - La pantalla de muerte «YOU ARE NO MORE...» es «YA NO EXISTES…» en todas las escenas.
 - «bounty» es «botín», como en el prólogo; «intelligence» es «informes» o «información».
 - Las variantes H y HL de una escena llevan la misma traducción donde el original es igual.
-- El cuadro de diálogo muestra cuatro líneas de unos 76 caracteres y no desplaza el texto:
-  lo que pasa de ahí no se ve (comprobado en el juego el 15-11-2026). Si la traducción fiel
+- El cuadro de diálogo muestra cuatro líneas y no desplaza el texto: lo que pasa de ahí no
+  se ve (comprobado en el juego el 15-11-2026). La letra es proporcional y contar
+  caracteres falla (una línea de 71 se partía y otra de 78 cabía), así que desde el
+  16-12-2026 `tools.validar` parte los renglones como el juego: suma el avance de cada
+  letra (`tools/letras.py`) y corta al pasar de 29,09 cuerpos. Con las capturas del
+  usuario la simulación da los mismos cortes que el juego, y peca de prudente por muy
+  poco: en `DTA2-P7-1` el juego dejó en un renglón 29,107 cuerpos (la suma no cuenta el
+  interletraje). Si la traducción fiel
   no cabe, se aprieta la redacción sin quitar contenido. `tools.validar` lo da como error
-  («no cabe en el cuadro de diálogo»), salvo que el original ya ocupe esas mismas líneas.
+  («no cabe en el cuadro de diálogo») aunque el original también se pase: una línea de
+  cinco renglones en inglés se corta igual en español (comprobado en el juego el
+  17-11-2026 con `DTA2-P4-1`).
 - Una opción ocupa una sola línea y la siguiente se dibuja justo debajo: si se parte en
   dos, su segunda línea pisa la opción siguiente (comprobado en el juego el 16-11-2026).
   Cabe un ancho de unos 56 caracteres contando cada mayúscula como 1,4, así que una etiqueta
@@ -494,7 +565,8 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
 4. **Acto 0 (resto) y acto 1** (cerrada): 6 + 61 escenas, más las 32 de juego político del
    acto 1 (`DTA1-PL*`). Se tradujo en 11 bloques, uno por parte. *Cierre:* cada bloque
    jugado y revisado.
-5. **Acto 2**: 72 escenas en 13 partes. *Cierre:* igual.
+5. **Acto 2** (cerrada): 72 escenas en 13 partes, más las 72 de juego político que se
+   juegan en el mapa durante el acto. Se tradujo en 11 bloques. *Cierre:* igual.
 6. **Acto 3 y finales**: 22 escenas y 5 finales. *Cierre:* el juego se completa en español.
 7. **Revisión global**: coherencia de todo el texto, imágenes con texto incrustado y
    correcciones acumuladas. *Cierre:* ninguna cadena sin traducir ni aviso de validación.
@@ -503,7 +575,209 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
 
 Peso aproximado del texto: acto 0, 8 %; acto 1, 37 %; acto 2, 35 %; acto 3, 20 %.
 
-**Fase actual: 5, sin empezar.** La fase 4 se cerró el 17-11-2026: el usuario jugó y
-aprobó los 11 bloques (acto 0, partes 2 y 3; acto 1 entero con su juego político) y las
-dudas de cada uno. Los actos 0 y 1 no tienen ninguna cadena sin traducir; quedan en inglés
-los actos 2 y 3 y los finales. Al cerrar una fase, se actualiza esta línea.
+**Fase actual: 6, acto 3 y finales, sin empezar: 4.500 cadenas; antes de traducir hay
+que proponer al usuario el reparto en bloques.**
+La fase 5 se cerró el 17-12-2026: el usuario jugó y aprobó los 11 bloques del acto 2
+(con su juego político y las tomas de distrito) y las dudas de cada uno; los bloques
+4 a 6 llevaron correcciones (16-12-2026) y los 7 a 11 no necesitaron ninguna.
+La fase 4 se cerró el 17-11-2026: el usuario jugó y aprobó los 11 bloques (acto 0, partes
+2 y 3; acto 1 entero con su juego político) y las dudas de cada uno. Los actos 0, 1 y 2
+no tienen ninguna cadena sin traducir. Al cerrar una fase, se actualiza esta línea.
+
+Registro de la fase 5, con el plan que el usuario aprobó el 17-11-2026 (donde dice que
+falta jugar algún bloque, ya está jugado):
+
+- 11 bloques: 1) P1 + P2 + `DTA2-PL*` + `PL-FINAL*` + `DTA2-PLOTPL1` a `11`; 2) P3;
+  3) P4; 4) P5; 5) P6; 6) P7; 7) P9 + P10-1 a 6; 8) P10-7 a 19; 9) P12 + P14 +
+  `DTA2-PLOTPL12` a `19`; 10) P15; 11) P16. No existen las partes 8, 11 y 13.
+- **Bloque 1 hecho**: 8 escenas de historia y 42 de juego político, 1.149
+  cadenas; `tools.validar` sin errores, ruff y pytest en verde, juego construido (incluye
+  «Ni rastro de Ida» en `DTA1-P9-6H`). El usuario aprobó sus dudas el 17-11-2026.
+- **Bloques 2 y 3 hechos**: P3 (11 escenas, 915 cadenas) y P4 (4 escenas, 654
+  cadenas); `tools.validar` sin errores, ruff y pytest en verde, juego construido el
+  17-11-2026. El usuario jugó y aprobó los bloques 1 a 3 ese mismo día.
+- **Bloques 4, 5 y 6 hechos**: P5 (5 escenas, 607 cadenas), P6 (5 escenas,
+  769) y P7 (6 escenas, 951); `tools.validar` sin errores, ruff y pytest en verde.
+- **Bloques 7, 8 y 9 hechos** el 28-11-2026: bloque 7, P9 y P10-1 a 6 (6
+  escenas, 560 cadenas); bloque 8, P10-7 a 19 (12 escenas, 797); bloque 9, P12, P14 y las
+  30 escenas de `DTA2-PLOTPL12` a `19` (37 escenas, 520). `tools.validar` sin errores,
+  ruff y pytest en verde, juego construido.
+- **Bloques 10 y 11 hechos** el 16-12-2026: bloque 10, P15 (2 escenas, 734
+  cadenas, casi todas compartidas); bloque 11, P16 (6 escenas, 560). `tools.validar` sin
+  errores, ruff y pytest en verde, juego construido. Con ellos el acto 2 no tiene ninguna
+  cadena sin traducir. Quedan 4.500 cadenas (acto 3 y finales, la fase 6).
+- **Correcciones del 16-12-2026**, con el usuario jugando los bloques 5 y 6:
+  etiquetas del menú de opciones; dos retoques de `DTA2-P6-1` («Se aferra, cual criatura
+  patética…», «No es… escucha…»); y, tras ver cortadas dos líneas de `DTA2-P7-2`, la
+  medición del cuadro de diálogo por ancho real. Con ella no cabían 49 líneas ya
+  traducidas (41 de diálogo, de los actos 0 a 2 y de una escena de alimentación, y 8 de
+  la ventana de misión): todas apretadas sin quitar contenido. `tools.validar` sin
+  errores, 182 tests en verde, juego construido.
+- Con la medida real, 30 originales en inglés de lo ya traducido pasan de cuatro
+  renglones (se cortan también en inglés) y 18 del acto 3; la traducción los aprieta.
+- La familia `DTA2-PLOTPL12` a `19` son 30 escenas, no 8: cada misión tiene sus desenlaces
+  (`12A`/`12B`, `14A`/`14CB`/`14LB`, `16A1`/`A2`/`B1`/`B2`, `19-1`, `19-1A`…), con una
+  línea y el botón «Confirmar». No existen `DTA2-P10-5` ni `DTA2-P10-14`.
+- Las `PL-FINAL*` («Toma de…») van en esta fase: se juegan en el mapa durante el acto 2
+  (`DTA2-P4-1` ya lee la variable `Districts` que ponen).
+- Variantes H y HL solo en la parte 1. Rutas alternativas sin sufijo, con texto compartido:
+  P3 (ruta de Cuervo 2 a 6, ruta de Ldescu 7 a 11), P10-1/2, 3/4, 7/8, 11/12 y 17/18,
+  P12-1/2, P14-2/3, P15-1/2 y P16-2/3. `tools.validar` exige ya la misma traducción entre
+  dos escenas de una parte que comparten 15 cadenas o más.
+- Las escenas de juego político no salen en el cuadro de diálogo sino en la ventana de
+  misión del mapa (`InfluenceMapScreen/MissionPopupScreen/Body/LineText`, cuyo texto de
+  relleno repite dos veces un párrafo de `DTA2-PLOTPL8`). Las líneas de `DTA2-PLOTPL*`
+  ocupan hasta 6 renglones de 76 en el original y la traducción no pasa de ahí
+  (`tools.validar`: «no cabe en la ventana de misión»); **falta medir esa ventana en el
+  juego** para cambiar esa regla provisional por la medida real.
+- Líneas de diálogo cuyo original pasa de cuatro renglones y hay que apretar al traducir:
+  en el acto 3, nueve, de ellas una de siete renglones en `DTA3-P2-5`. Las del acto 2 ya
+  están apretadas: las dos de la parte 4 (tras verlas cortadas el usuario), la que
+  comparten `DTA2-P15-1` y `2` y la del bombero en `DTA2-P16-2`, cuya última frase repite
+  el original en la línea siguiente y se traduce solo allí.
+- Donde una línea de `DTA2-PLOTPL*` repite el texto de su misión (4 y 9, y de 12 a 19), se
+  parte de la traducción de la misión; si esta ocupa más renglones, se aprieta la línea.
+- Tratamientos aprobados, en `personajes.csv`: Diron tutea y la tutean; Hacène y Alice, de
+  usted; Tuyet y Alice, de tú; Sig trata de usted a Alice y ella lo tutea; Eberle y Alice,
+  de usted. La placa «Madam Danielle Diron» se deja como está.
+- Términos: entran en el glosario Racionalizar, Resiliencia, Carne Pétrea, Taumaturgo, Casa
+  Tremere, el Abismo (manuales) e Implantar Sugestión, Sabor del Dominador, Ventrue Libre,
+  Señor de la Guerra y Anima Visus (aprobados). «Cammy» ya era «Cami» (manual). Decididos
+  por el usuario el 17-11-2026: «Instituto de Cenizas» (Cinder Institute, forma del
+  manual), «Bruto» (Brutus, alias de Étienne; cambiado también en `DTA1-P2-7` y `8`) y
+  «los de sangre plena» (full-bloods).
+- Estilo de los bloques 2 y 3: Ldescu y Alice siguen de usted, y él la llama «niña»
+  (Child); Ldescu y Cuervo tutean a Lenz («pequeño alquimista»); Thomas tutea a Diron y a
+  Lenz, y Alice tutea al guardaespaldas de Thomas, que la trata de usted. El juego de
+  «I»/«We» entre Lenz y Alice (`DTA2-P3-1`) va con «tengo»/«tenemos». «Sacrificial lamb»
+  es «cordero sacrificial» y el insulto de Cuervo, «zorrita avariciosa»; las dos frases
+  vuelven como recuerdo en `DTA2-P4-1` y `DTA2-P4-4`. La frase que da título al juego es
+  «Juramentos rotos, cenizas a tu paso». El «dais» del Nido es «el estrado» y el «cravat»
+  de Thomas, «pañuelo». Opciones de la Bestia: «CEDE EL CONTROL.», «CEDE.», «LUCHA.»,
+  «TOMA LO QUE ES MÍO.».
+- Dudas de los bloques 2 y 3, aprobadas por el usuario el 17-11-2026: «el Nido» como
+  forma corta de Nido del Cuervo (en el glosario como `aprobado`), el usted de Alice a
+  Ldescu en plena pelea («¡¿Qué ha hecho?!», frente al «¡¿Qué has hecho?!» que le dice a
+  Cuervo), el tuteo de Alice al guardaespaldas y «estrado», «pañuelo» y «pijo estirado».
+- Estilo de los bloques 4 a 6. Tratamiento: la Chica del Späti, el Camello de Kotti y los
+  sangre débil de la okupa se tutean con Lenz; los ghouls de Thomas y el Conserje tratan
+  de usted a Lenz («señor») y él los tutea; Alice habla a los de la okupa de vosotros y
+  tutea a Ida allí; Sofia y Madame Kiez siguen de usted con Alice aunque la llamen
+  «Alice», y Madame Kiez le dice «querida» (darling); Alice tutea a Shang. El «mate» del
+  camello y el «man» de Lenz son «tío». En la narración el vendedor de Kotti es «el
+  camello», en minúscula; «el Camello» con mayúscula sigue siendo Sig.
+- Más estilo de los bloques 4 a 6: «floor-crawler» es «arrastrado»; «rebar», «barra de
+  ferralla» y luego «la barra»; «brewery», «fábrica de cerveza»; «premium», «de primera»;
+  «no strings», «sin ataduras»; «Tower suit», «un traje de la Torre»; «Vitae MSG», «GMS
+  Vitae» (glosario). «Diablerised» es «diabolizó» (verbo de los manuales). Las opciones
+  de resonancia van como las de poder: `[MELANCÓLICA]`, `[FLEMÁTICA]`. Poderes nuevos:
+  `[NUBLAR LA MEMORIA]`, `[SABOR DEL DOMINADOR]`, `[IMPLANTAR SUGESTIÓN]`. Opciones de la
+  Bestia: «¡HAZLO PEDAZOS! ¡DESTRÚYELO, JODER!», «VE. AL. HOTEL.», «DESGARRA Y
+  DESTROZA», «A POR LA GARGANTA.». El credo de los Buscacenizas, «Nunca niegues la Ceniza
+  a quien desee probarla». El juego de «cold turkey» (`DTA2-P5-4`) va con la expresión
+  española: «todos los pelos de punta: el mono a pelo»; un juego de palabras que solo
+  existe en inglés se lleva a la jerga española equivalente, sin glosar el inglés. Donde
+  el original cuenta palabras se ajusta la cuenta al español («…gracias.» es «esa
+  palabra»).
+- Dudas de los bloques 4 a 6, aprobadas por el usuario el 18-11-2026: «Alguacil» (Reeve)
+  y «Sangre de los Reyes» (Blood of Kings), ya `aprobado` en el glosario; la etiqueta
+  CAMELLO del vendedor de Kotti frente a «el Camello» (Sig); `[MELANCÓLICA]` y
+  `[FLEMÁTICA]`; «querida» para el «darling» de Madame Kiez; «arrastrado»; «diabolizó»;
+  «aguzando su rencor» (`DTA2-P4-1`). El juego de «cold turkey» no le convenció como «el
+  “pavo frío” de los ingleses» y aprobó «el mono a pelo». Falta que juegue los bloques
+  4 a 6.
+- **Parche 26779970 aplicado el 28-11-2026**: respaldo renovado, esquemas
+  corregidos, 39 traducciones huérfanas quitadas y 65 cadenas nuevas traducidas en lo ya
+  hecho. Cambia texto de los bloques 5 y 6 (partes 6 y 7), que el usuario aún no había
+  jugado, dos líneas de Oraya en `DTA1-P3-11` y una opción de `DTL-FEEDINGBOAT`. De las
+  escenas sin traducir cambian `DTA2-P10-9`, `DTA3-P2-3` y `DTA3-P5-8`; las líneas largas
+  por apretar siguen siendo las mismas. `tools.validar` sin errores, ruff y pytest en
+  verde, juego construido.
+- Estilo de lo traducido con el parche: «leverage» con Kiez es «una baza»; el «boat» de
+  Müller, «barco»; la sangre de Läuschen pasa a ser «de cordero»; la opción de prueba
+  «Check the Gossip Mission.» es «Comprueba la misión del rumor.»; en `DTA2-P7-6` la
+  errata «someone she wishes to call an ally», con el narrador ya en primera persona, es
+  «a quien deseo llamar aliada»; la réplica de Alice a Ida, «¿Que me atragante? Vosotros
+  ya os estáis ahogando.». Nombres de misión nuevos: «Auditorio de la Ópera», «Gran
+  Escalera de la Ópera», «Azotea de la Ópera, parte 1», «Trayecto en coche» y «Toma de X».
+- Dudas del parche, aprobadas por el usuario el 28-11-2026: la réplica de Alice a Ida, la
+  errata de `DTA2-P7-6`, los nombres de misión nuevos y «una baza».
+- Tratamiento en los bloques 7 a 9: Thomas tutea a Lenz y Lenz a él; Ldescu trata de usted
+  a Alice («Mi querida Alice») y tutea a Sofia y a Lenz; Alice no deja el usted con Ldescu
+  ni al destruirlo; Sofia y Alice, de usted; Müller («Christian») y Alice, de tú; Tuyet y
+  Alice, de tú, y Tuyet sigue sin marcas de género aunque el original mezcle «they» y
+  «she»; May va en femenino donde el original dice «she»; Hacène tutea a Diron y trata de
+  usted a Alice; Heribert la llama «Lytelton», de tú; Sig trata de usted a Alice («su
+  señoría» por «her ladyship») y llama a Lenz «el chaval» (the kid).
+- Estilo de los bloques 7 a 9: <i>Dreckapotheker</i> se deja y su glosa «filth pharmacist»
+  es «boticario de la mugre»; el «pin» con vitae de Alice que lleva Lenz, «ampolla»
+  (solo sale en tres líneas de `DTA2-P9-1`: es de vidrio y se rompe contra el precinto
+  del vial para soltar la gota que despierta la fórmula; no es un alfiler); el
+  «little bird» de Cuervo, «pajarito»; «warded» y «wards» de la Mansión, «protegida» y
+  «protecciones», como en su misión; «associate», «asociado»; «burner» es «quemador» y
+  «lighter», «mechero»; las «shards» de la Bestia ajena, «esquirlas»; «the pit» de arena,
+  «el foso»; «jar» de Sig, «tarro»; «goons», «matones»; «fence», «perista»; «hawthorn
+  spike», «púa de espino»; «the duelist», «el duelista»; «dead drop», «buzón muerto».
+  Fórmula nueva en opción: `[SALSA PICANTE INFERNAL DE RED]`. Opciones de la Bestia:
+  «INTENTA ESCUCHARLO.» y «LUCHA CON LA ESTACA.».
+- Juegos de palabras de los bloques 7 a 9: «A for asshole» es «A de anormal»; el chiste de
+  que a «ash» le pusieron una «e» para hacer «Ashe» es «le pusieron la mayúscula» (Ceniza
+  frente a ceniza); «Run along» y «So I run along» son «Andando» y «Así que andando». Los
+  crujidos y chasquidos se adaptan: «Ñic», «Chas», «Fuuush», «Clin, clin».
+- Donde `tools.validar` pide un término del glosario que en la frase tiene su sentido
+  corriente se declara `sin_glosario`: «lick» (las llamas lamen, lamer el cristal) y
+  «herd» («herds me»). «hunting grounds» lleva la forma del glosario en singular.
+- Dudas de los bloques 7 a 9, aprobadas por el usuario el 28-11-2026: «boticario de la
+  mugre», «pajarito», «A de anormal», «le pusieron la mayúscula» y «su señoría». No le
+  convencieron «alfiler» ni «Leal de todos modos»: aprobó «ampolla» (el término médico
+  del recipiente sellado que se rompe) y «Y aun así, leal.». Falta que juegue los bloques
+  4 a 9.
+- Tratamiento en los bloques 10 y 11: Madame Kiez y Thomas, de usted mutuo también en
+  plena bronca («Fuera. <i>Fuera</i> de mi casa.», «¡Grandísimo <i>hijo de puta</i>!»);
+  Thomas tutea a Lenz y habla de vosotros a sus ghouls («Destruidlo todo»); Lenz lo tutea
+  y lo llama «su señoría» (his lordship); Hacène, narrador de `DTA2-P16-1`, y Diron se
+  tutean; Eberle y Alice, de usted, y bajo un poder él contesta en tono de parte
+  («Negativo.»); Vika tutea a Alice; Alice y Thomas se tutean hasta el final.
+- Estilo de los bloques 10 y 11. Thomas trata a Lenz como a un perro: «Quieto.»,
+  «Siéntate.», «Buen chico», «chucho» (mutt), «chuchillo» (mongrel), «alquimista de
+  compañía», «tu ama», «adiestrado». Los ghouls de Thomas en boca de Lenz son «los
+  cachas», «el gorila rapado» y «el rompevajillas»; en boca de Alice, su «hound» es
+  «sabueso», como el perro de Diron. «leech» es «sanguijuela»; «brothel-keeper»,
+  «madama»; «flock» de Cuervo, «bandada»; «upstart», «advenediza»; «parlour trick»,
+  «truco de salón»; «blood debt», «deuda de sangre»; «house-hunting», «buscando casa».
+  La cama rota del Reinegger da «lamas» (slats), y el arma de Alice es «la lama» o «la
+  madera». «The thing in the cellar» es «la cosa del sótano». En el final de Lenz
+  (`DTA2-P16-6`), «keepsake» es «recuerdo personal»; «tie clip», «pasador de corbata»;
+  «the special», «el especial»; «See to the mess.», «Ocúpate del estropicio.» (igual
+  en `DTA2-P16-5`). Onomatopeyas: «Fuuum» (Whoomph) y «ÑIIIIIC» (CREEEEAK).
+- Más de los bloques 10 y 11: la Sexta Tradición se cita con el texto del diario («Tienes
+  prohibido destruir a otro de tu especie.»). «Obtenebration» es «Obtenebración» (forma
+  de Chicago Nocturno, en el glosario). El «unbound» de la opción del tercer trago es
+  «libre», la forma del glosario, aunque ahí hable del Vínculo. Opciones de la Bestia:
+  «HAZLO PEDAZOS.», «DESTRÚYELO.» y «QUE SE ENCARGUE LA BESTIA.». Los tiempos siguen la
+  norma del piloto: lo que Thomas ha hecho «esta semana» va en pretérito perfecto.
+- Dudas de los bloques 10 y 11, aprobadas por el usuario el 16-12-2026 (falta que juegue
+  los bloques 4 a 11): «libre» por el «unbound» del tercer trago, «su señoría» por «his lordship»
+  (como el «her ladyship» de Sig), «cachas» por «meatheads» (en `DTA1-P9-1` Lenz decía
+  «cabezas huecas» de otros), el insulto de Kiez «You absolute cunt!» como «¡Grandísimo
+  <i>hijo de puta</i>!», «madama», «recuerdo personal» y «pasador de corbata», «la cosa
+  del sótano», «Hazte un ovillo. Sobrevive.» por «Close in. Survive it.» y el usted de
+  Kiez y Thomas en la pelea.
+- Scripts auxiliares (fuera del repo): la limpieza de la carpeta temporal los borra de
+  una sesión a otra, mapas incluidos; se rehacen cuando hacen falta. Rehechos el
+  16-12-2026 (y están los mapas `b10_*.json` y `b11_*.json`): `compacto.py <carpeta>
+  <escena>…` (vista del árbol de una escena, cada cadena una vez, en
+  `<carpeta>/<escena>.c.txt`), `busca.py <regex>…` (cómo se tradujo ya un patrón) y
+  `aplicar.py <mapa>…`, que monta los `.jsonl` desde mapas `{archivo: {id: español}}` o
+  `{"archivos": […], "cadenas": {…}}` para rutas alternativas (un valor puede ser
+  `{"es": …, "sin_glosario": […]}`) y quita huérfanas. Los scripts que escriben barras
+  invertidas se crean con la herramienta de escritura, no con un heredoc. De esta
+  sesión: `rects.py <archivo> <ruta>` (recuadros, componentes y cuerpo de letra de una
+  pantalla), `genera_letras.py` (rehace `tools/letras.py` desde el TTF incrustado; usa
+  Pillow, que ya viene con UnityPy) y `largas.py` (líneas que no caben, con su
+  original y lo que sobra). Para un parche
+  hubo además, y habrá que rehacerlos: `volcar.py` (estructura de un objeto, para deducir
+  su formato), `comparar.py` y `verdif.py` (cadenas que un parche quita y añade),
+  `contexto.py` y `arbol.py` (vecinos y árbol de una escena), `usos.py` (qué funciones
+  de `GameAssembly.dll` usan un literal) y `otras_clases.py` (texto en clases sin
+  esquema, por si un parche trae alguna nueva).

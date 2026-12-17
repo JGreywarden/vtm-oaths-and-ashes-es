@@ -11,7 +11,9 @@ from tools.validar import (
     PANEL_LINES,
     PANEL_WIDTH,
     POPUP_WIDTH,
+    SETTING_WIDTH,
     SPEAKER_WIDTH,
+    TWIN_MIN,
     box_lines,
     clean_spacing,
     compare_errors,
@@ -20,6 +22,8 @@ from tools.validar import (
     edges,
     file_errors,
     fits_box,
+    fits_label,
+    fits_mission,
     fits_notebook,
     fits_option,
     fits_panel,
@@ -29,11 +33,15 @@ from tools.validar import (
     glossary_errors,
     kinds_of,
     load_glossary,
+    mark_errors,
     missing_terms,
+    mission_kinds,
+    mission_mark_errors,
     notebook_lines,
     option_width,
     pair_errors,
     panel_lines,
+    part_of,
     pending,
     plain,
     popup_kinds,
@@ -42,13 +50,19 @@ from tools.validar import (
     same_newlines,
     same_tags,
     scene_kinds,
+    setting_kinds,
     space_errors,
     stem,
     stems,
     term_pattern,
+    text_width,
+    translated,
+    twin_errors,
+    twin_pairs,
     untranslated,
     variant_errors,
     variant_group,
+    width_lines,
     wrapped_lines,
 )
 
@@ -207,23 +221,55 @@ def test_pair_errors_allows_declared_glossary_exceptions():
     assert pair_errors("The stakes are high.", {"id": "x", "es": row["es"]}, TERMS) != []
 
 
+def full_line() -> str:
+    """palabra inventada que llena un renglón del cuadro: no cabe ni una letra más."""
+    return "x" * int(BOX_WIDTH / text_width("x"))
+
+
 def filled(lines: int) -> str:
     """texto inventado que ocupa justo ese número de líneas del cuadro."""
-    return " ".join(["x" * BOX_WIDTH] * lines)
+    return " ".join([full_line()] * lines)
+
+
+def test_text_width_adds_the_advance_of_each_letter():
+    assert text_width("") == 0
+    assert text_width("mi") == pytest.approx(text_width("m") + text_width("i"))
+    assert text_width("m") > text_width("i")
+    assert text_width("\u2603") == pytest.approx(0.5)
+
+
+def test_width_lines_breaks_between_words_when_the_width_runs_out():
+    word, space = text_width("mano"), text_width(" ")
+    assert width_lines("", word) == 0
+    assert width_lines("mano", word / 2) == 1
+    assert width_lines("mano mano", 2 * word + space) == 1
+    assert width_lines("mano mano", 2 * word + space - 0.01) == 2
+    assert width_lines("mano mano mano", 2 * word + space) == 2
 
 
 def test_box_lines_wraps_at_the_box_width_and_ignores_tags():
     assert box_lines("Hola.") == 1
     assert box_lines(filled(3)) == 3
-    assert box_lines("<i>" + "x" * (BOX_WIDTH - 1) + "</i> y") == 2
-    assert box_lines("<i>" + "x" * (BOX_WIDTH - 2) + "</i> y") == 1
+    assert box_lines("<i>" + full_line() + "</i> y") == 2
+    assert box_lines("<i>" + full_line()[:-3] + "</i> y") == 1
 
 
-def test_fits_box_allows_what_the_box_or_the_original_holds():
-    assert fits_box("Hello.", filled(BOX_LINES))
-    assert not fits_box("Hello.", filled(BOX_LINES + 1))
-    assert fits_box(filled(BOX_LINES + 1), filled(BOX_LINES + 1))
-    assert not fits_box(filled(BOX_LINES + 1), filled(BOX_LINES + 2))
+def test_box_lines_counts_wide_letters_as_wider_than_narrow_ones():
+    letters = len(full_line())
+    assert box_lines(" ".join(["m" * letters] * 2)) == 2
+    assert box_lines(" ".join(["i" * (letters // 2)] * 2)) == 1
+
+
+def test_fits_box_allows_only_what_the_box_holds():
+    assert fits_box(filled(BOX_LINES))
+    assert not fits_box(filled(BOX_LINES + 1))
+
+
+def test_fits_mission_allows_what_the_box_or_the_original_holds():
+    assert fits_mission("Hello.", filled(BOX_LINES))
+    assert not fits_mission("Hello.", filled(BOX_LINES + 1))
+    assert fits_mission(filled(BOX_LINES + 1), filled(BOX_LINES + 1))
+    assert not fits_mission(filled(BOX_LINES + 1), filled(BOX_LINES + 2))
 
 
 def test_option_width_counts_capitals_as_wider_and_ignores_tags():
@@ -238,6 +284,14 @@ def test_fits_option_allows_what_the_line_or_the_original_holds():
     assert fits_option("x" * (OPTION_WIDTH + 5), "y" * (OPTION_WIDTH + 5))
     assert not fits_option("x" * (OPTION_WIDTH + 5), "y" * (OPTION_WIDTH + 6))
     assert not fits_option("Go.", "[" + "X" * OPTION_WIDTH + "]")
+
+
+def test_fits_label_allows_what_the_width_or_the_original_holds():
+    assert fits_label("Sound", "x" * 10, 10)
+    assert not fits_label("Sound", "x" * 11, 10)
+    assert fits_label("x" * 12, "y" * 12, 10)
+    assert not fits_label("x" * 12, "y" * 13, 10)
+    assert fits_label("Sound", " " + "x" * 10 + " ", 10)
 
 
 def test_fits_speaker_allows_what_the_label_or_the_original_holds():
@@ -338,6 +392,33 @@ def test_popup_kinds_keeps_the_paragraphs_of_popups_with_a_legend():
     assert popup_kinds(rows) == {"a": "aviso"}
 
 
+def test_setting_kinds_keeps_the_labels_of_the_settings_menu():
+    settings = "SettingsScreen/Panel/Body/Settings/"
+    rows = [
+        {"id": "a", "en": "x", "objeto": settings + "AudioSection/VoiceSetting/Heading"},
+        {"id": "b", "en": "y", "objeto": settings + "AudioSection/VoiceSetting (1)/Heading"},
+        {"id": "c", "en": "z", "objeto": settings + "AudioSection/VoiceSetting/Component/Text"},
+        {
+            "id": "d",
+            "en": "w",
+            "objeto": settings + "VideoSection/FullTexResolutionSetting/Heading",
+        },
+        {"id": "e", "en": "v", "objeto": "SettingsScreen/Panel/Heading"},
+        {"id": "f", "en": "u"},
+    ]
+    assert setting_kinds(rows) == {"a": "ajuste", "b": "ajuste", "d": "ajuste doble"}
+
+
+def test_space_errors_reports_a_settings_label_that_is_too_long():
+    long_label = "x" * (SETTING_WIDTH + 1)
+    assert space_errors("Voices", long_label, "ajuste") == [
+        f"no cabe en la etiqueta del menú de opciones: {SETTING_WIDTH + 1} caracteres"
+    ]
+    assert space_errors("Voices", long_label, "ajuste doble") == []
+    assert space_errors("Voices", "x" * (2 * SETTING_WIDTH + 1), "ajuste doble") != []
+    assert space_errors("Voices", "Voces", "ajuste") == []
+
+
 def test_space_errors_reports_a_speaker_label_that_is_too_long():
     long_label = "X" * (SPEAKER_WIDTH + 1)
     assert space_errors("GUARD", long_label, "") == []
@@ -357,6 +438,25 @@ def test_space_errors_depends_on_where_the_string_is_shown():
     assert space_errors("Go.", long_option, "opcion") == [
         f"no cabe en una línea de opción: ancho {OPTION_WIDTH + 1}"
     ]
+
+
+def test_space_errors_holds_a_dialogue_line_to_the_box_even_if_the_original_overflows():
+    long_line = filled(BOX_LINES + 1)
+    assert space_errors(long_line, long_line, "linea") == [
+        f"no cabe en el cuadro de diálogo: ocupa {BOX_LINES + 1} líneas"
+    ]
+    assert space_errors(long_line, long_line, "mision") == []
+    assert space_errors("Hello.", long_line, "mision") == [
+        f"no cabe en la ventana de misión: ocupa {BOX_LINES + 1} líneas y el original 1"
+    ]
+
+
+def test_mission_kinds_sends_the_line_of_a_political_scene_to_the_mission_window():
+    kinds = {"a": "linea", "b": "opcion"}
+    assert mission_kinds("escenas/DTA2-PLOTPL3.jsonl", kinds) == {"a": "mision", "b": "opcion"}
+    assert mission_kinds("escenas/DTA1-PL7.jsonl", kinds) == {"a": "mision", "b": "opcion"}
+    assert mission_kinds("escenas/PL-FINAL2.jsonl", kinds) == {"a": "mision", "b": "opcion"}
+    assert mission_kinds("escenas/DTA2-P4-1.jsonl", kinds) == kinds
 
 
 def test_pair_errors_reports_overflow_only_where_it_is_shown():
@@ -389,8 +489,12 @@ def test_kinds_of_treats_the_whole_speakers_file_as_labels():
         {"id": "b", "en": "y", "objeto": "BrewTutorial/Bg/Body/Text (TMP)"},
     ]
     assert kinds_of("interfaz/textos.jsonl", popup) == {"a": "aviso"}
+    heading = "SettingsScreen/Panel/Body/Settings/AudioSection/VoiceSetting/Heading"
+    setting = [{"id": "a", "en": "x", "objeto": heading}]
+    assert kinds_of("interfaz/textos.jsonl", setting) == {"a": "ajuste"}
     scene = [{"id": "a", "en": "x", "tipo": "linea"}]
     assert kinds_of("escenas/S.jsonl", scene) == {"a": "linea"}
+    assert kinds_of("escenas/DTA2-PL4.jsonl", scene) == {"a": "mision"}
 
 
 def test_compare_errors_reports_unknown_ids():
@@ -461,6 +565,67 @@ def test_format_errors_compares_the_variants_of_a_part(tmp_path):
     assert len(format_errors(folder)) == 1
 
 
+def test_part_of_is_the_act_and_part_of_a_story_scene():
+    assert part_of("escenas/DTA2-P10-7.jsonl") == "DTA2-P10"
+    assert part_of("escenas/DTA1-P5-06HL.jsonl") == "DTA1-P5"
+    assert part_of("escenas/DTA2-PLOTPL19-1.jsonl") is None
+    assert part_of("escenas/DTA-FEEDINGPARK.jsonl") is None
+    assert part_of("interfaz/textos.jsonl") is None
+
+
+def shared_rows(count, changed=()):
+    """filas inventadas con ids seguidos; las de changed llevan otra traducción."""
+    return [
+        {"id": f"id{n}", "es": "Otra." if n in changed else f"Frase {n}."} for n in range(count)
+    ]
+
+
+def test_twin_pairs_are_scenes_of_one_part_not_already_compared_as_variants():
+    files = {
+        "escenas/DTA2-P10-7.jsonl": [],
+        "escenas/DTA2-P10-8.jsonl": [],
+        "escenas/DTA2-P12-1.jsonl": [],
+        "escenas/DTA2-P1-1.jsonl": [],
+        "escenas/DTA2-P1-1H.jsonl": [],
+        "escenas/DTA2-P1-1HL.jsonl": [],
+        "interfaz/textos.jsonl": [],
+    }
+    pairs = [(one, other) for one, _first, other, _second in twin_pairs(files)]
+    assert pairs == [
+        ("escenas/DTA2-P10-7.jsonl", "escenas/DTA2-P10-8.jsonl"),
+        ("escenas/DTA2-P1-1.jsonl", "escenas/DTA2-P1-1H.jsonl"),
+        ("escenas/DTA2-P1-1.jsonl", "escenas/DTA2-P1-1HL.jsonl"),
+    ]
+
+
+def test_twin_errors_asks_for_the_same_translation_in_alternative_routes():
+    files = {
+        "escenas/DTA2-P10-7.jsonl": shared_rows(TWIN_MIN),
+        "escenas/DTA2-P10-8.jsonl": shared_rows(TWIN_MIN, changed={3}),
+    }
+    wrong = "escenas/DTA2-P10-8.jsonl: id3: traducción distinta de la de escenas/DTA2-P10-7.jsonl"
+    assert twin_errors(files) == [wrong]
+
+
+def test_twin_errors_ignores_scenes_that_only_share_a_few_phrases():
+    files = {
+        "escenas/DTA2-P10-7.jsonl": shared_rows(TWIN_MIN - 1),
+        "escenas/DTA2-P10-8.jsonl": shared_rows(TWIN_MIN - 1, changed={3}),
+        "escenas/DTA2-P12-1.jsonl": shared_rows(TWIN_MIN, changed={5}),
+    }
+    assert twin_errors(files) == []
+
+
+def test_format_errors_compares_alternative_routes(tmp_path):
+    folder = tmp_path / "traduccion"
+    rows = [{"id": f"{n:012x}", "es": f"Frase {n}."} for n in range(TWIN_MIN)]
+    write_jsonl(folder / "escenas" / "DTA2-P10-7.jsonl", rows)
+    write_jsonl(folder / "escenas" / "DTA2-P10-8.jsonl", rows)
+    assert format_errors(folder) == []
+    write_jsonl(folder / "escenas" / "DTA2-P10-8.jsonl", [{**rows[0], "es": "Otra."}, *rows[1:]])
+    assert len(format_errors(folder)) == 1
+
+
 def test_content_errors_compares_with_the_originals(trees):
     folder, originals = trees
     assert content_errors(folder, originals, TERMS) == []
@@ -516,3 +681,47 @@ def test_pending_lists_untranslated_strings_per_file(trees):
         "escenas/S.jsonl": [{"id": "bbbbbbbbbbbb", "en": "Bye."}],
         "interfaz/textos.jsonl": [{"id": "cccccccccccc", "en": "BACK"}],
     }
+
+
+MARK = ("NOW: ANA\n", "AHORA: ANA\n")
+
+
+def test_mark_errors_asks_for_the_translated_mark_where_the_original_has_one():
+    missions = [
+        ("aaaaaaaaaaaa", "NOW: ANA\nThe Door", "AHORA: ANA\nLa puerta"),
+        ("bbbbbbbbbbbb", "NOW: ANA\nThe Key", "AHORA, ANA\nLa llave"),
+        ("cccccccccccc", "The Window", "La ventana"),
+    ]
+    assert mark_errors([MARK], missions) == [
+        "bbbbbbbbbbbb: falta la marca «AHORA: ANA», que el código busca en la misión"
+    ]
+
+
+def test_translated_pairs_each_original_with_its_translation_if_any(trees):
+    folder, originals = trees
+    assert translated(folder, originals, "escenas/S.jsonl") == [
+        ("aaaaaaaaaaaa", "Hello.", "Hola."),
+        ("bbbbbbbbbbbb", "Bye.", None),
+    ]
+    assert translated(folder, originals, "interfaz/textos.jsonl") == [
+        ("cccccccccccc", "BACK", None)
+    ]
+    assert translated(folder, originals, "escenas/X.jsonl") == []
+
+
+def test_mission_mark_errors_reads_the_marks_from_the_code_texts(tmp_path):
+    originals, folder = tmp_path / "originales", tmp_path / "traduccion"
+    mission = {"id": "aaaaaaaaaaaa", "en": "NOW: ANA\nThe Door"}
+    write_jsonl(originals / "interfaz" / "codigo.jsonl", [{"id": "dddddddddddd", "en": MARK[0]}])
+    write_jsonl(originals / "interfaz" / "misiones.jsonl", [mission])
+    assert mission_mark_errors(folder, originals, frozenset({"dddddddddddd"})) == []
+    done = [{"id": "aaaaaaaaaaaa", "es": "AHORA: ANA\nLa puerta"}]
+    write_jsonl(folder / "interfaz" / "misiones.jsonl", done)
+    errors = mission_mark_errors(folder, originals, frozenset({"dddddddddddd"}))
+    assert errors == [
+        "interfaz/misiones.jsonl: aaaaaaaaaaaa: "
+        "falta la marca «NOW: ANA», que el código busca en la misión"
+    ]
+    write_jsonl(folder / "interfaz" / "codigo.jsonl", [{"id": "dddddddddddd", "es": MARK[1]}])
+    assert mission_mark_errors(folder, originals, frozenset({"dddddddddddd"})) == []
+    assert mission_mark_errors(folder, originals, frozenset()) == []

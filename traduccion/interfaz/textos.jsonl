@@ -199,7 +199,7 @@
 {"id": "77de68daecd8", "es": "3"}
 {"id": "546fc7c38551", "es": "Base de: Alcance Lejano, Salsa Picante Infernal de Red\n\nLa sangre más fácil de encontrar en Berlín. Quédate de noche a la puerta de cualquier Späti hasta que dos borrachos se pongan a gritar por el Hertha, y tienes para toda la semana. La colérica va caliente y se cocina rápido. Le das la espalda y se sale. \n\nIngredientes: mi sangre, sangre colérica, limaduras de hierro o un clavo oxidado, una pizca de guindilla, un chorro de la bebida energética de 99 céntimos del Lidl (la buena no funciona, lo he probado).\n\nCómo se cocina: Primero la sangre, la mía y luego la suya. Agítala en círculos, no la remuevas. Echa el hierro y espera a que parezca óxido mojado. La guindilla y la bebida energética van al final. Mantén la llama blanca. Cuando las burbujas grandes y perezosas dejen paso a un burbujeo rápido, como un refresco recién agitado, está lista. \n"}
 {"id": "356a192b7913", "es": "1"}
-{"id": "f9e4a394a548", "es": "Color del texto"}
+{"id": "f9e4a394a548", "es": "Color de texto"}
 {"id": "bee75ca77f75", "es": "Controles"}
 {"id": "58668e7669fd", "es": "J"}
 {"id": "2038bdec9210", "es": "Arriba"}
@@ -241,9 +241,9 @@
 {"id": "5a8984ca367e", "es": "Infusión colérica"}
 {"id": "086ae644f53d", "es": "Borrar datos guardados"}
 {"id": "8a848da9ffb3", "es": "Tras haber enfrentado a soviéticos y estadounidenses durante la Guerra Fría, Volkhv ansía algo más que riqueza y poder: quiere moldear Berlín a su imagen. Pese a sus grandes ambiciones, no le hace ascos a la venganza mezquina contra cualquiera que toque sus pertenencias, o que se limite a mirarlas.\n\nZmey - El problema de los Zmey es que no cualquiera seguiría a un hombre como Volkhv. Se rumorea que tiene normas de reclutamiento estrictas para asegurarse de que los hombres que le sirven no tengan reparos, y sus órdenes rara vez incluyen una charla amistosa."}
-{"id": "57f339d8412f", "es": "Animación del texto"}
+{"id": "57f339d8412f", "es": "Animar texto"}
 {"id": "bb54db510a92", "es": "Aceptar"}
-{"id": "729429a60311", "es": "Volumen de efectos"}
+{"id": "729429a60311", "es": "Vol. efectos"}
 {"id": "8ae1c34bd37f", "es": "Izquierda"}
 {"id": "75557087db23", "es": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum et infinitum impendere malum nobis opinemur. Quod idem licet transferre in voluptLorem ipsum dolo"}
 {"id": "9a058083c1d5", "es": "Barón Danielle Diron"}
@@ -282,9 +282,9 @@
 {"id": "3bf2d0ed1037", "es": "LÍDER DE LOS ZAHIR-KARA"}
 {"id": "178f5a0dee38", "es": "Cerrar ventana"}
 {"id": "b04ba49f8486", "es": "Cargando…"}
-{"id": "36405b8846ba", "es": "Fuente para dislexia"}
+{"id": "36405b8846ba", "es": "Modo dislexia"}
 {"id": "2b221616aebb", "es": "DESTILAR"}
-{"id": "58863b115342", "es": "Volumen de ambiente"}
+{"id": "58863b115342", "es": "Vol. ambiente"}
 {"id": "c3439a7f1986", "es": "Lorem - Lore ipsmus impusim sump"}
 {"id": "4f44391a9f49", "es": "Gobernante: "}
 {"id": "c4f5943fea01", "es": "Elegir/Aceptar"}
@@ -303,11 +303,11 @@
 {"id": "cfea419c3b4e", "es": "Aplicar"}
 {"id": "6d8c9b124d52", "es": "Espacio"}
 {"id": "b7ceab029ee5", "es": "Abrir/cerrar opciones"}
-{"id": "4d48d2c2b0a3", "es": "Velocidad del texto"}
+{"id": "4d48d2c2b0a3", "es": "Vel. del texto"}
 {"id": "50c4713cbc33", "es": "Nombre de la misión"}
 {"id": "25ba44ec3b39", "es": "DESCONOCIDO"}
 {"id": "1b8db94b02d9", "es": "El cambio se aplicará en la próxima misión"}
-{"id": "23a38edfca90", "es": "Permite usar la alquimia ligada a la resonancia colérica"}
+{"id": "be1053e48a07", "es": "Efecto: en el inventario, desbloquea las opciones de diálogo coléricas y se consume sola al elegir una"}
 {"id": "92005ecf3788", "es": "help"}
 {"id": "7044ccf7ab5e", "es": "Mantener Espacio"}
 {"id": "04688b460ce0", "es": "VSync"}
@@ -316,16 +316,16 @@
 {"id": "a9803fb7479d", "es": "Alchemy Scene"}
 {"id": "38961f8259fa", "es": "TUTORIALES"}
 {"id": "2f4f4b7fbc81", "es": "Recompensas"}
-{"id": "8e2325e0b39a", "es": "Volumen de interfaz"}
+{"id": "8e2325e0b39a", "es": "Vol. interfaz"}
 {"id": "5fb6d07791ee", "es": "Elegir / Aceptar"}
 {"id": "2b9eceb7a86a", "es": "Intro"}
 {"id": "47c81f27a02e", "es": "Treptow-Köpenick"}
-{"id": "e0e6d78a6f1b", "es": "Tamaño del texto"}
+{"id": "e0e6d78a6f1b", "es": "Tamaño texto"}
 {"id": "2cb10497709d", "es": "CARGAR PARTIDA"}
 {"id": "051e4a276754", "es": "elige los ingredientes"}
 {"id": "de3ac21778e5", "es": "salir"}
 {"id": "e97a29719eec", "es": "Continuar/Elegir diálogo"}
-{"id": "3d6052382b67", "es": "Volumen de música"}
+{"id": "3d6052382b67", "es": "Vol. música"}
 {"id": "7427cf697be1", "es": "Glosario"}
 {"id": "6403f2b7eb2a", "es": "Nueva"}
 {"id": "acbffd4c66db", "es": "1920 x 1080"}
@@ -337,16 +337,16 @@
 {"id": "0625ba31f44d", "es": "Ldescu se escabulló de Berlín sin más posesión que su no-vida. Sofia reclamó la Capilla sin un susurro de oposición. De puertas afuera, las protecciones de la Mansión aguantaron firmes; una transición de lo más elegante para el ojo inexperto. Pero los Vástagos que llevaban décadas tratando con Ldescu entendieron lo que significaba su repentina ausencia: alguien había doblegado al Regente Tremere. Y ese alguien seguía rondando por su ciudad.\n\n"}
 {"id": "d5fae53d223a", "es": "Ldescu quedó reducido a cenizas, y Sofia reclamó el título de Regente antes de que saliera el sol. De puertas afuera, la Mansión Tremere seguía intacta. La ciudad solo podía especular sobre lo ocurrido tras aquellas protecciones, pero los cotilleos de los no-muertos vuelan. Unos cuantos oportunistas vieron potencial en el nuevo régimen; otros lamentaron la pérdida de una institución con siglos de historia. En cualquier caso, mi posición en Berlín había cambiado sin remedio.\n\n"}
 {"id": "b03642edb24d", "es": "Como sangre débil, Lenz usa la Alquimia para sacar ventaja en conversaciones y combates, o para ganarse unas perras. Para crear una fórmula necesita primero sangre con la resonancia adecuada, que consigues en la CACERÍA. Cuando la tengas, elige una fórmula, haz clic en los viales correctos y pulsa DESTILAR. Las fórmulas destiladas se usan solas en la conversación al elegir la opción de ALQUIMIA DE SANGRE DÉBIL. Algunas requieren ingredientes especiales que solo se consiguen cumpliendo ciertos requisitos.\n"}
+{"id": "29c7443f1edb", "es": "La noche se cierra, y el Ansia de Alice no va a esperar a lo que la aguarda en su antigua suite. Si necesita sangre, elige un lugar donde alimentarse en el mapa de Berlín antes de completar «Aquí no se tira nada». Cuando esa misión termine, esas oportunidades habrán desaparecido. La suite puede esperar."}
 {"id": "45367e092f0f", "es": "La noticia de la destrucción de Cuervo corrió por los bajos fondos de Berlín antes incluso de que los bomberos tuvieran controlado el incendio del U-Bahn. Con dos estaciones arrasadas y las autoridades mortales invadiendo los túneles, no hacía falta ser un genio para que los Vástagos de la ciudad ataran cabos. Los Corvatos supervivientes se dispersaron. Había ganado, desde luego, pero era un triunfo sucio, de los que atraen la mirada de todos los depredadores de la ciudad.\n\n"}
 {"id": "2dc56dcbd5a6", "es": "Berlín no es una ciudad paciente. Elige con cuidado tus próximos destinos y piensa dónde ejercer tu influencia. El reloj no se detiene, y las oportunidades pueden desaparecer si esperas demasiado."}
 {"id": "c40810d1c971", "es": "MISIONES PRINCIPALES: SIN COSTE"}
 {"id": "97f4bc3ba0bb", "es": "CACERÍA: CUESTA UNA FASE", "sin_glosario": ["night phase"]}
 {"id": "513d2f439097", "es": "El efecto dominó"}
 {"id": "9c2c9c424d6b", "es": "USA TODO LO QUE TENGAS A MANO"}
+{"id": "e1a161d25ac1", "es": "Antes de que acabe la noche"}
 {"id": "e768cc8fd596", "es": "ATA BERLÍN CON JURAMENTOS O HAZLA CENIZAS "}
 {"id": "35d5e54da585", "es": "CACERÍA "}
 {"id": "8f73de141193", "es": "ICONO: ALQUIMIA DE SANGRE DÉBIL"}
 {"id": "bd07e1864461", "es": "MISIONES POLÍTICAS: CUESTAN INFLUENCIA Y FASES DE LA NOCHE"}
 {"id": "7b51ec04a421", "es": "BOTÓN DEL LABORATORIO (SOLO EN EL MAPA DE BERLÍN)"}
-{"id": "e1a161d25ac1", "es": "Antes de que acabe la noche"}
-{"id": "29c7443f1edb", "es": "La noche se cierra, y el Ansia de Alice no va a esperar a lo que la aguarda en su antigua suite. Si necesita sangre, elige un lugar donde alimentarse en el mapa de Berlín antes de completar «Aquí no se tira nada». Cuando esa misión termine, esas oportunidades habrán desaparecido. La suite puede esperar."}

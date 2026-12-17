@@ -1,13 +1,19 @@
 {"id": "fec1c515ab2d", "es": "Auditorio"}
+{"id": "0e2527b5b212", "es": "Auditorio de la Ópera"}
 {"id": "61e87a54ccf5", "es": "Grand Escalier"}
+{"id": "6fea40b60e63", "es": "Gran Escalera de la Ópera"}
 {"id": "0c8f54f5aef9", "es": "Azotea, parte 1"}
+{"id": "df6ecbcbc804", "es": "Azotea de la Ópera, parte 1"}
 {"id": "fe0773013f0f", "es": "Azotea, parte 2"}
+{"id": "3c2e8b20b51f", "es": "Azotea de la Ópera, parte 2"}
 {"id": "13e61e05ed38", "es": "Salle d'Horloge"}
 {"id": "268a3b877ce0", "es": "Despacho de la Justicar Lucinde"}
 {"id": "a03042aec0a9", "es": "Jet privado"}
 {"id": "d307a5142856", "es": "Coche alemán decente"}
+{"id": "a04f07d56df3", "es": "Trayecto en coche"}
 {"id": "955a693fe53b", "es": "Hotel Reinegger"}
 {"id": "b798c7b0e254", "es": "Suite de Alice"}
+{"id": "c9c4e4e9e058", "es": "Suite de Alice"}
 {"id": "af3ef0237865", "es": "Suite de Alice"}
 {"id": "b25224a572c2", "es": "La primera de muchas noches  \n\nBerlín no debía saber que yo había llegado. Alguien lo sabía, y la bienvenida lo ha dejado muy claro. Averiguaré quién a su debido tiempo. Lo primero son los asuntos de Lucinde: son la razón por la que estoy en esta ciudad, y así es como me ganaré el título de Arconte.   "}
 {"id": "04f5e66dbe50", "es": "Mansión Ldescu"}
@@ -93,7 +99,6 @@
 {"id": "51738f745391", "es": "ANTES: EL RELATO DE LENZ\nDescuento de cinco dedos\n\nTengo el anillo en el bolsillo y no me creo que haya funcionado. Esto es Ceniza de Sig, un montón, siempre que no me destruyan de aquí a donde sea. Así que moveos, piernas, moveos. "}
 {"id": "a670bf94918b", "es": "ANTES: EL RELATO DE LENZ\nVuelta de honor - el enfrentamiento de Alice en la casa de empeños\n\nTengo lo que Sig más desea en todo Berlín, y aún no sabe que lo tengo. Entrar, ponérselo en la mesa, verle la cara. Luego, Ceniza. Mucha Ceniza. "}
 {"id": "b50ad9a2b18d", "es": "Por una vez, no voy sola\n\nPor primera vez desde que llegué a Berlín, no salgo sola del Reinegger. Lenz conoce la ciudad y la ciudad, por lo visto, lo conoce a él."}
-{"id": "c9c4e4e9e058", "es": "Suite de Alice"}
 {"id": "0b37a6d67afd", "es": "Noche nueva, plan nuevo - esta misión termina la noche\n\nEl anillo sigue en algún lugar de esta ciudad, y lo único que tengo para compensar mis esfuerzos es un sangre débil al que el primer sorbo de mi Sangre ha empezado a vincular a mí. Antes de salir de esta suite, necesito un plan que no dependa de la suerte. "}
 {"id": "4177dc98a18c", "es": "Noche nueva, plan nuevo\n\nEl anillo sigue en algún lugar de esta ciudad, y lo único que tengo para compensar mis esfuerzos es un sangre débil al que el primer sorbo de mi Sangre ha empezado a vincular a mí. Antes de salir de esta suite, necesito un plan que no dependa de la suerte. "}
 {"id": "c54e406bdc34", "es": "Calles de Berlín"}
@@ -346,30 +351,42 @@
 {"id": "b178a897f60c", "es": "CARTAS SOBRE LA MESA"}
 {"id": "e543428aa8c9", "es": "CARTAS SOBRE LA MESA\n\nOraya, la adivina, me debe un favor de antes. Es una Vástago capaz y sería una aliada útil contra adversarios mucho más antiguos que yo. Voy a su estudio a cobrarme la deuda y a pedirle que se una a mi bando. Lo más probable es que ponga condiciones antes de aceptar."}
 {"id": "55af3f6b9b31", "es": "Toma de Friedrichshain"}
+{"id": "d3c5de8d10a6", "es": "Toma de Friedrichshain"}
 {"id": "f99ca2ecad10", "es": "Friedrichshain responde ante Tuyet. Tengo influencia suficiente para poner fin a ese arreglo y hacer mío el distrito."}
 {"id": "89cc9c1d8114", "es": "Toma de Reinickendorf"}
+{"id": "4150768c3372", "es": "Toma de Reinickendorf"}
 {"id": "3b51cad6dc7d", "es": "Lenz ha encontrado a la gente que importa en Reinickendorf. Voy a hacerles una oferta que no podrán rechazar."}
 {"id": "ff8e36d7661a", "es": "Toma de Spandau"}
+{"id": "31700f9672bb", "es": "Toma de Spandau"}
 {"id": "0a9fa239b89a", "es": "Todos los favores que compré en Spandau se cobran esta noche."}
 {"id": "ddf177b5f8f5", "es": "Toma de Steglitz-Zehlendorf"}
+{"id": "54f31ed6dbe5", "es": "Toma de Steglitz-Zehlendorf"}
 {"id": "0737635a1cf6", "es": "Steglitz-Zehlendorf recibe mis condiciones esta noche."}
 {"id": "26d5adbaf1ca", "es": "Toma de Tempelhof-Schöneberg"}
+{"id": "b66fefd2ce47", "es": "Toma de Tempelhof-Schöneberg"}
 {"id": "c3f4e40595b7", "es": "Los Zahir-Kara cometieron el error de convertir a Shang en asunto mío. Hora de cobrar."}
 {"id": "3407801d8fab", "es": "Toma de Kreuzberg"}
+{"id": "41ff51f21260", "es": "Toma de Kreuzberg"}
 {"id": "eaca4f41a6be", "es": "Kreuzberg responde ante los Zahir-Kara. Tengo influencia suficiente para poner fin a ese arreglo y hacer mío el distrito."}
 {"id": "f48caca6c511", "es": "Toma de Marzahn-Hellersdorf"}
+{"id": "4545a7924a4f", "es": "Toma de Marzahn-Hellersdorf"}
 {"id": "7335880f8429", "es": "La Caza Salvaje siempre ha tratado Marzahn-Hellersdorf como su patio trasero. Esta noche, su patio trasero cambia de dueño."}
 {"id": "8f4a93ff9045", "es": "Toma de Charlottenburg-Wilmersdorf"}
+{"id": "a61a7c86a8b7", "es": "Toma de Charlottenburg-Wilmersdorf"}
 {"id": "a6f458be6c54", "es": "Basta de presentaciones. Charlottenburg-Wilmersdorf será mío."}
 {"id": "320d618be027", "es": "Toma de Lichtenberg"}
 {"id": "8f2449920774", "es": "Tuyet desea tanto ver debilitada a Diron que Lichtenberg puede ser el precio."}
 {"id": "b2c9cdeb3dde", "es": "Toma de Treptow-Köpenick"}
+{"id": "fa061c43a5e0", "es": "Toma de Treptow-Köpenick"}
 {"id": "a7ac40d247d3", "es": "Volkhv llenó su mansión de paredes negras de recuerdos robados, retratos deformados y trofeos arrancados a los no-muertos; Treptow-Köpenick ya ha consentido bastante su museo privado."}
 {"id": "1d62311bd590", "es": "Toma aliada de Treptow-Köpenick"}
+{"id": "c5cea164b58d", "es": "Toma aliada de Treptow-Köpenick"}
 {"id": "8e306a060c17", "es": "Volkhv puede quedarse con sus muros y su intimidad. A cambio, Treptow-Köpenick empieza a servir a mis intereses."}
 {"id": "0beadd93caa9", "es": "Toma de Mitte"}
 {"id": "f8322dd33413", "es": "Diron construyó desde el centro su pretensión sobre Berlín. Que se quede con el museo; yo quiero Mitte."}
 {"id": "07cfc0a5cdb7", "es": "Toma de Neukölln"}
+{"id": "3fee836cac4d", "es": "Toma de Neukölln"}
 {"id": "430c691768f1", "es": "Los Zahir-Kara hicieron rentable Neukölln moviendo la sangre y la droga más rápido de lo que nadie podía interferir. Ya tengo suficientes rutas suyas para atascar la máquina."}
 {"id": "67510882c24f", "es": "Toma de Pankow"}
+{"id": "a72dcbef2690", "es": "Toma de Pankow"}
 {"id": "a06f85809290", "es": "Lenz ha hecho el trabajo sucio en Pankow. La gente de Diron puede marcharse."}
