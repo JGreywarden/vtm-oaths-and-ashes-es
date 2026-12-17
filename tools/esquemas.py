@@ -38,16 +38,18 @@ CHOICE = [
     PPTR + 4,  # fórmula de alquimia y cantidad
     *AUDIO,
 ]
-NODE = ["str", LINE, CHOICE, PPTR + 4]
+# al final, un puntero, el nodo al que se salta (casi siempre vacío) y un entero
+NODE = ["str", LINE, CHOICE, PPTR, "str", 4]
 DIALOGUE_TREE = (*HEAD, NODE, ["str", PPTR], ["str", 2 * PPTR])
 
-# título y descripción; antes, las variables que desbloquean la misión
+# título, lugar y descripción; antes, las variables que desbloquean la misión
 MISSION = (
     *HEAD,
     "str",
     24,
     VARIABLE,
     20,
+    "text:misiones",
     "text:misiones",
     "text:misiones",
     16 + PPTR + 16,
@@ -105,7 +107,9 @@ SCHEMAS = {
         *["text:influencia"] * 11,
         9 * PPTR + 16,
         [PPTR],
-        12,
+        4,
+        [PPTR],
+        4,
     ),
     # campos de graphic y maskablegraphic, el evento de recorte y después el texto
     "TMPro.TextMeshProUGUI": (*HEAD, PPTR + 16 + 4 + 16 + 4, CALLS, "text:textos", "rest"),

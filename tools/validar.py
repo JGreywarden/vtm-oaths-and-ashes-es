@@ -5,9 +5,13 @@ import re
 import sys
 import textwrap
 import unicodedata
+from collections.abc import Iterator
+from itertools import combinations
 from pathlib import Path
 
 from tools.cadenas import ZERO_WIDTH
+from tools.letras import ADVANCES, DEFAULT
+from tools.literales import MARKS
 from tools.rutas import GLOSSARY, ORIGINALS, TRANSLATION
 from tools.traducciones import jsonl_files, load_jsonl
 
@@ -16,13 +20,21 @@ NEWLINE = re.compile(r"\r\n|\n")
 ID = re.compile(r"[0-9a-f]{12}")
 # escena con variante: con mano (h) o sin mano (hl); el grupo es el acto y la parte
 VARIANT = re.compile(r"(.+-P\d+)-\d+HL?")
+# escena de la historia, con o sin variante; el grupo es el acto y la parte
+PART = re.compile(r"(.+-P\d+)-\d+(?:HL?)?")
+# escena de juego político: su línea sale en la ventana de misión del mapa, no en el cuadro
+POLITICAL = re.compile(r"DTA\d+-PL|PL-FINAL")
+# dos escenas de una parte que comparten al menos estas cadenas son rutas alternativas de
+# un mismo tramo; por debajo, coinciden en frases sueltas que el contexto puede cambiar
+TWIN_MIN = 15
 COLUMNS = ["en", "es", "categoria", "estado", "notas"]
 STATES = {"oficial", "aprobado", "propuesto", "pendiente"}
 ENFORCED = {"oficial", "aprobado"}
 INVISIBLE = ZERO_WIDTH
-# el cuadro de diálogo no desplaza el texto: medido en el juego, caben cuatro líneas de
-# unos 78 caracteres con una letra proporcional; el ancho se deja algo por debajo
-BOX_WIDTH = 76
+# el cuadro de diálogo no desplaza el texto: caben cuatro líneas. su ancho va en cuerpos
+# de letra: el recuadro mide 800 unidades y la letra 25 por el tamaño de texto de las
+# opciones, 1,1. comprobado con capturas del juego: lo que cabe y lo que no coinciden
+BOX_WIDTH = 800 / (25 * 1.1)
 BOX_LINES = 4
 # una opción va en una sola línea y la siguiente se dibuja justo debajo: si se parte, la
 # pisa. medido en el juego, cabe un ancho de unos 56 caracteres contando cada mayúscula
@@ -45,12 +57,23 @@ NOTEBOOK_WIDTH = 53
 NOTEBOOK_LINES = 2
 NOTEBOOK = "interfaz/alquimia.jsonl"
 # archivos cuyas cadenas se muestran todas en el mismo sitio
+CODE = "interfaz/codigo.jsonl"
+MISSIONS = "interfaz/misiones.jsonl"
+
 FILE_KINDS = {SPEAKERS: "hablante", PANELS: "panel", NOTEBOOK: "cuaderno"}
 # en un aviso emergente con leyenda, la leyenda va en posición fija debajo del párrafo: si
 # el párrafo ocupa más líneas que el original, la pisa. se compara con unos 74 caracteres
 POPUP_WIDTH = 74
 DESCRIPTION = re.compile(r"(.+)/Bg/Body/Description\d*/Text \(TMP\)")
 LEGEND = re.compile(r"(.+)/Bg/Body/Text \(TMP\)")
+# en el menú de opciones cada etiqueta va en un recuadro de una línea y la fila
+# siguiente se dibuja justo debajo: si se parte, la pisa. medido en los archivos del
+# juego y en una captura: el recuadro mide 150 unidades y caben unos 14 caracteres,
+# los de la etiqueta más larga del original; el de las texturas mide el doble
+SETTING = re.compile(r"SettingsScreen/Panel/Body/Settings/\w+Section/(\w+)[^/]*/Heading")
+SETTING_WIDTH = 14
+DOUBLE_SETTINGS = {"FullTexResolutionSetting"}
+SETTING_WIDTHS = {"ajuste": SETTING_WIDTH, "ajuste doble": 2 * SETTING_WIDTH}
 
 Term = tuple[str, re.Pattern, list[str]]
 
@@ -137,16 +160,32 @@ def clean_spacing(en: str, es: str) -> bool:
     return INVISIBLE not in es and not doubled and edges(en) == edges(es)
 
 
+def text_width(text: str) -> float:
+    """ancho de un texto en cuerpos de letra, con los avances de la fuente del juego."""
+    return sum(ADVANCES.get(char, DEFAULT) for char in text) / 1000
+
+
+def width_lines(text: str, width: float) -> int:
+    """líneas que ocupa un texto que se parte entre palabras al llegar a ese ancho."""
+    lines, used, space = 0, 0.0, text_width(" ")
+    for size in map(text_width, text.split()):
+        fits = lines and used + space + size <= width
+        lines, used = (lines, used + space + size) if fits else (lines + 1, size)
+    return lines
+
+
 def box_lines(text: str) -> int:
     """líneas que ocupa un texto en el cuadro de diálogo; las etiquetas no ocupan sitio."""
-    return len(textwrap.wrap(TAG.sub("", text), BOX_WIDTH))
+    return width_lines(TAG.sub("", text), BOX_WIDTH)
 
 
-def fits_box(en: str, es: str) -> bool:
-    """lo que pasa de la última línea del cuadro no se ve.
+def fits_box(es: str) -> bool:
+    """lo que pasa de la última línea del cuadro no se ve, aunque el original también se pase."""
+    return box_lines(es) <= BOX_LINES
 
-    si el original ya se pasa, basta con no ocupar más líneas que él.
-    """
+
+def fits_mission(en: str, es: str) -> bool:
+    """la ventana de misión del mapa está sin medir: no ocupar más líneas que el original."""
     return box_lines(es) <= max(BOX_LINES, box_lines(en))
 
 
@@ -164,12 +203,17 @@ def fits_option(en: str, es: str) -> bool:
     return option_width(es) <= max(OPTION_WIDTH, option_width(en))
 
 
-def fits_speaker(en: str, es: str) -> bool:
-    """una etiqueta de hablante que se parte en dos líneas pisa el texto del diálogo.
+def fits_label(en: str, es: str, width: int) -> bool:
+    """una etiqueta de una sola línea que se parte en dos pisa lo que tiene debajo.
 
     si el original ya es más largo, basta con no pasarse de él.
     """
-    return len(es.strip()) <= max(SPEAKER_WIDTH, len(en.strip()))
+    return len(es.strip()) <= max(width, len(en.strip()))
+
+
+def fits_speaker(en: str, es: str) -> bool:
+    """la etiqueta de hablante va en una línea encima del texto del diálogo."""
+    return fits_label(en, es, SPEAKER_WIDTH)
 
 
 def wrapped_lines(text: str, width: int) -> int:
@@ -238,12 +282,17 @@ def space_errors(en: str, es: str, kind: str) -> list[str]:
     if kind == "aviso" and not fits_popup(en, es):
         lines = f"ocupa {popup_lines(es)} líneas y el original {popup_lines(en)}"
         return [f"pisa la leyenda del aviso: {lines}"]
-    if kind == "linea" and not fits_box(en, es):
+    if kind == "linea" and not fits_box(es):
         return [f"no cabe en el cuadro de diálogo: ocupa {box_lines(es)} líneas"]
+    if kind == "mision" and not fits_mission(en, es):
+        lines = f"ocupa {box_lines(es)} líneas y el original {box_lines(en)}"
+        return [f"no cabe en la ventana de misión: {lines}"]
     if kind == "opcion" and not fits_option(en, es):
         return [f"no cabe en una línea de opción: ancho {option_width(es):.0f}"]
     if kind == "hablante" and not fits_speaker(en, es):
         return [f"no cabe en la etiqueta de hablante: {len(es.strip())} caracteres"]
+    if kind in SETTING_WIDTHS and not fits_label(en, es, SETTING_WIDTHS[kind]):
+        return [f"no cabe en la etiqueta del menú de opciones: {len(es.strip())} caracteres"]
     return []
 
 
@@ -284,6 +333,13 @@ def scene_kinds(rows: list[dict]) -> dict[str, str]:
     return {row["id"]: row["tipo"] for row in rows if row.get("tipo")}
 
 
+def mission_kinds(name: str, kinds: dict[str, str]) -> dict[str, str]:
+    """en una escena de juego político la línea va a la ventana de misión del mapa."""
+    if not POLITICAL.match(Path(name).stem):
+        return kinds
+    return {key: "mision" if kind == "linea" else kind for key, kind in kinds.items()}
+
+
 def popup_kinds(rows: list[dict]) -> dict[str, str]:
     """párrafos de los avisos emergentes que llevan una leyenda debajo."""
     names = {row["id"]: str(row.get("objeto")) for row in rows}
@@ -292,11 +348,22 @@ def popup_kinds(rows: list[dict]) -> dict[str, str]:
     return {key: "aviso" for key, match in paragraphs.items() if match and match[1] in legends}
 
 
+def setting_kinds(rows: list[dict]) -> dict[str, str]:
+    """etiquetas del menú de opciones; la de las texturas va en un recuadro el doble de ancho."""
+    found = {row["id"]: SETTING.fullmatch(str(row.get("objeto"))) for row in rows}
+    return {
+        key: "ajuste doble" if match[1] in DOUBLE_SETTINGS else "ajuste"
+        for key, match in found.items()
+        if match
+    }
+
+
 def kinds_of(name: str, rows: list[dict]) -> dict[str, str]:
     """dónde se muestra cada cadena: hay archivos enteros de etiquetas o de recuadros."""
     if name in FILE_KINDS:
         return {row["id"]: FILE_KINDS[name] for row in rows}
-    return popup_kinds(rows) | scene_kinds(rows)
+    scene = mission_kinds(name, scene_kinds(rows))
+    return setting_kinds(rows) | popup_kinds(rows) | scene
 
 
 def untranslated(originals: list[dict], translated: set[str]) -> list[dict]:
@@ -324,11 +391,68 @@ def variant_errors(files: dict[str, list[dict]]) -> list[str]:
     return errors
 
 
+def part_of(name: str) -> str | None:
+    """acto y parte de una escena de la historia; none si el archivo no es una."""
+    match = PART.fullmatch(Path(name).stem)
+    return match[1] if match else None
+
+
+def twin_pairs(files: dict[str, list[dict]]) -> Iterator[tuple[str, dict, str, dict]]:
+    """parejas de escenas de una misma parte, salvo las que ya se comparan como h y hl."""
+    scenes = {
+        name: {row.get("id"): row.get("es") for row in rows}
+        for name, rows in files.items()
+        if part_of(name)
+    }
+    for (one, first), (other, second) in combinations(scenes.items(), 2):
+        variants = variant_group(one) and variant_group(other)
+        if part_of(one) == part_of(other) and not variants:
+            yield one, first, other, second
+
+
+def twin_errors(files: dict[str, list[dict]]) -> list[str]:
+    """dos rutas alternativas de un mismo tramo traducen igual el texto que comparten."""
+    errors = []
+    for one, first, other, second in twin_pairs(files):
+        shared = sorted(key for key in first.keys() & second.keys() if key)
+        if len(shared) >= TWIN_MIN:
+            wrong = [key for key in shared if first[key] != second[key]]
+            errors += [f"{other}: {key}: traducción distinta de la de {one}" for key in wrong]
+    return errors
+
+
+def mark_errors(marks: list[tuple[str, str]], missions: list[tuple[str, str, str]]) -> list[str]:
+    """el código busca su marca en el texto de la misión: la traducción lleva la marca traducida."""
+    return [
+        f"{key}: falta la marca «{es.strip()}», que el código busca en la misión"
+        for key, text, done in missions
+        for en, es in marks
+        if en in text and es not in done
+    ]
+
+
+def translated(folder: Path, originals: Path, name: str) -> list[tuple[str, str, str | None]]:
+    """id, original y traducción (none si falta) de cada cadena de un archivo del juego."""
+    if not (originals / name).exists():
+        return []
+    done = load_jsonl(folder / name) if (folder / name).exists() else []
+    texts = {row["id"]: row["es"] for row in done if not row_errors(row)}
+    return [(row["id"], row["en"], texts.get(row["id"])) for row in load_jsonl(originals / name)]
+
+
+def mission_mark_errors(folder: Path, originals: Path, ids: frozenset[str] = MARKS) -> list[str]:
+    """una marca sin traducir sigue en inglés en el código y no está en la misión traducida."""
+    code = translated(folder, originals, CODE)
+    marks = [(en, es or en) for key, en, es in code if key in ids]
+    missions = [row for row in translated(folder, originals, MISSIONS) if row[2]]
+    return [f"{MISSIONS}: {error}" for error in mark_errors(marks, missions)]
+
+
 def format_errors(folder: Path) -> list[str]:
     """errores de formato de todos los archivos; no necesita los originales."""
     loaded = {name: load_jsonl(path) for name, path in jsonl_files(folder).items()}
     errors = [f"{name}: {e}" for name, rows in loaded.items() for e in file_errors(rows)]
-    return errors + variant_errors(loaded)
+    return errors + variant_errors(loaded) + twin_errors(loaded)
 
 
 def content_errors(folder: Path, originals: Path, terms: list[Term]) -> list[str]:
@@ -343,7 +467,7 @@ def content_errors(folder: Path, originals: Path, terms: list[Term]) -> list[str
         well_formed = [row for row in load_jsonl(path) if not row_errors(row)]
         found = compare_errors(well_formed, texts, terms, kinds_of(name, source))
         errors += [f"{name}: {e}" for e in found]
-    return errors
+    return errors + mission_mark_errors(folder, originals)
 
 
 def pending(folder: Path, originals: Path) -> dict[str, list[dict]]:

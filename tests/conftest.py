@@ -37,7 +37,8 @@ def make_scene(name: str = "DTA0-P1-1") -> bytes:
     choice = pack_string("Go.") + bytes(8) + pack_string("2") + bytes(4) + pack_string("")
     choice += bytes(8) + pack_string("") + bytes(40) + pack_string("Not hungry enough")
     choice += count(0) * 3 + bytes(36) + count(0) * 2 + bytes(16) + audio
-    node = pack_string("1") + count(1) + line + count(1) + choice + bytes(16)
+    tail = bytes(12) + pack_string("") + bytes(4)
+    node = pack_string("1") + count(1) + line + count(1) + choice + tail
     return make_head(name) + count(1) + node + count(0) + count(0)
 
 
