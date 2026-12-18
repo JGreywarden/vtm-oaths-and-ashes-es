@@ -12,7 +12,7 @@ from pathlib import Path
 from tools.cadenas import ZERO_WIDTH
 from tools.letras import ADVANCES, DEFAULT
 from tools.literales import MARKS
-from tools.rutas import GLOSSARY, ORIGINALS, TRANSLATION
+from tools.rutas import CHARACTERS, GLOSSARY, ORIGINALS, TRANSLATION
 from tools.traducciones import jsonl_files, load_jsonl
 
 TAG = re.compile(r"<[^<>]+>")
@@ -22,12 +22,15 @@ ID = re.compile(r"[0-9a-f]{12}")
 VARIANT = re.compile(r"(.+-P\d+)-\d+HL?")
 # escena de la historia, con o sin variante; el grupo es el acto y la parte
 PART = re.compile(r"(.+-P\d+)-\d+(?:HL?)?")
+# escena de final: su nombre no lleva parte, pero las cinco son salidas de un mismo tramo
+ENDING = re.compile(r"DTEND\w+")
 # escena de juego político: su línea sale en la ventana de misión del mapa, no en el cuadro
 POLITICAL = re.compile(r"DTA\d+-PL|PL-FINAL")
 # dos escenas de una parte que comparten al menos estas cadenas son rutas alternativas de
 # un mismo tramo; por debajo, coinciden en frases sueltas que el contexto puede cambiar
 TWIN_MIN = 15
 COLUMNS = ["en", "es", "categoria", "estado", "notas"]
+CHARACTER_COLUMNS = ["nombre", "hablante", "genero", "quien_es", "tratamiento", "notas"]
 STATES = {"oficial", "aprobado", "propuesto", "pendiente"}
 ENFORCED = {"oficial", "aprobado"}
 INVISIBLE = ZERO_WIDTH
@@ -61,6 +64,15 @@ CODE = "interfaz/codigo.jsonl"
 MISSIONS = "interfaz/misiones.jsonl"
 
 FILE_KINDS = {SPEAKERS: "hablante", PANELS: "panel", NOTEBOOK: "cuaderno"}
+# la descripción de una misión de historia va centrada en un recuadro fijo de la pantalla
+# «próxima misión»: lo que no cabe se sale por arriba, sobre el título, y por abajo, sobre
+# el botón. medido en los archivos del juego y con una captura: el recuadro mide 500 por
+# 150 unidades y la letra, 20 por el tamaño de texto de las opciones, 1,1. con ocho
+# renglones, los del original más largo sin erratas, el primero llega justo al título
+SCREEN_WIDTH = 500 / (20 * 1.1)
+SCREEN_LINES = 8
+# misión de historia; las de juego político (a1-pl3, plfinal…) van a otra ventana
+STORY_MISSION = re.compile(r"A\d+-P\d+")
 # en un aviso emergente con leyenda, la leyenda va en posición fija debajo del párrafo: si
 # el párrafo ocupa más líneas que el original, la pisa. se compara con unos 74 caracteres
 POPUP_WIDTH = 74
@@ -94,6 +106,21 @@ def glossary_errors(rows: list[dict]) -> list[str]:
         elif row["en"] in seen:
             errors.append(f"glosario, fila {number}: término repetido ({row['en']})")
         seen.add(row.get("en"))
+    return errors
+
+
+def character_errors(rows: list[dict]) -> list[str]:
+    """filas de personajes.csv con columnas de más o de menos, o repetidas.
+
+    una coma sin comillas en las notas parte el campo y nadie lo ve hasta que se lee mal.
+    """
+    errors, seen = [], set()
+    for number, row in enumerate(rows, start=2):
+        if list(row) != CHARACTER_COLUMNS or None in row.values():
+            errors.append(f"personajes, fila {number}: número de columnas incorrecto")
+        elif row["nombre"] in seen:
+            errors.append(f"personajes, fila {number}: personaje repetido ({row['nombre']})")
+        seen.add(row.get("nombre"))
     return errors
 
 
@@ -187,6 +214,17 @@ def fits_box(es: str) -> bool:
 def fits_mission(en: str, es: str) -> bool:
     """la ventana de misión del mapa está sin medir: no ocupar más líneas que el original."""
     return box_lines(es) <= max(BOX_LINES, box_lines(en))
+
+
+def screen_lines(text: str) -> int:
+    """renglones de un texto en la pantalla de misión; un párrafo vacío ocupa uno."""
+    paragraphs = NEWLINE.split(TAG.sub("", text).rstrip())
+    return sum(max(1, width_lines(part, SCREEN_WIDTH)) for part in paragraphs)
+
+
+def fits_screen(en: str, es: str) -> bool:
+    """lo que pasa de ahí pisa el título y el botón; un original más largo ya los pisa."""
+    return screen_lines(es) <= max(SCREEN_LINES, screen_lines(en))
 
 
 def option_width(text: str) -> float:
@@ -287,6 +325,9 @@ def space_errors(en: str, es: str, kind: str) -> list[str]:
     if kind == "mision" and not fits_mission(en, es):
         lines = f"ocupa {box_lines(es)} líneas y el original {box_lines(en)}"
         return [f"no cabe en la ventana de misión: {lines}"]
+    if kind == "pantalla" and not fits_screen(en, es):
+        lines = f"ocupa {screen_lines(es)} renglones y el original {screen_lines(en)}"
+        return [f"no cabe en la pantalla de misión: {lines}"]
     if kind == "opcion" and not fits_option(en, es):
         return [f"no cabe en una línea de opción: ancho {option_width(es):.0f}"]
     if kind == "hablante" and not fits_speaker(en, es):
@@ -297,11 +338,15 @@ def space_errors(en: str, es: str, kind: str) -> list[str]:
 
 
 def pair_errors(en: str, row: dict, terms: list[Term], kind: str = "") -> list[str]:
-    """compara una traducción con su original; kind dice dónde se muestra la cadena."""
+    """compara una traducción con su original; kind dice dónde se muestra la cadena.
+
+    una fila con «errata» declara que el original repite texto y la traducción no: no
+    lleva sus mismos saltos de línea.
+    """
     es, errors = row["es"], []
     if not same_tags(en, es):
         errors.append("etiquetas distintas del original")
-    if not same_newlines(en, es):
+    if not row.get("errata") and not same_newlines(en, es):
         errors.append("saltos de línea distintos del original")
     if not clean_spacing(en, es):
         errors.append("espacios distintos del original o caracteres invisibles")
@@ -358,12 +403,20 @@ def setting_kinds(rows: list[dict]) -> dict[str, str]:
     }
 
 
+def story_kinds(name: str, rows: list[dict]) -> dict[str, str]:
+    """textos de las misiones de historia: salen en la pantalla «próxima misión»."""
+    if name != MISSIONS:
+        return {}
+    story = [row for row in rows if STORY_MISSION.match(str(row.get("objeto")))]
+    return {row["id"]: "pantalla" for row in story}
+
+
 def kinds_of(name: str, rows: list[dict]) -> dict[str, str]:
     """dónde se muestra cada cadena: hay archivos enteros de etiquetas o de recuadros."""
     if name in FILE_KINDS:
         return {row["id"]: FILE_KINDS[name] for row in rows}
     scene = mission_kinds(name, scene_kinds(rows))
-    return setting_kinds(rows) | popup_kinds(rows) | scene
+    return setting_kinds(rows) | popup_kinds(rows) | story_kinds(name, rows) | scene
 
 
 def untranslated(originals: list[dict], translated: set[str]) -> list[dict]:
@@ -392,8 +445,14 @@ def variant_errors(files: dict[str, list[dict]]) -> list[str]:
 
 
 def part_of(name: str) -> str | None:
-    """acto y parte de una escena de la historia; none si el archivo no es una."""
-    match = PART.fullmatch(Path(name).stem)
+    """acto y parte de una escena de la historia; none si el archivo no es una.
+
+    los finales cuentan como una sola parte: dos de ellos comparten casi todo el texto.
+    """
+    stem = Path(name).stem
+    if ENDING.fullmatch(stem):
+        return "DTEND"
+    match = PART.fullmatch(stem)
     return match[1] if match else None
 
 
@@ -482,7 +541,8 @@ def pending(folder: Path, originals: Path) -> dict[str, list[dict]]:
 
 def main(args: list[str]) -> None:
     glossary = load_glossary(GLOSSARY)
-    errors = glossary_errors(glossary) + format_errors(TRANSLATION)
+    errors = glossary_errors(glossary) + character_errors(load_glossary(CHARACTERS))
+    errors += format_errors(TRANSLATION)
     errors += content_errors(TRANSLATION, ORIGINALS, compile_terms(glossary))
     todo = pending(TRANSLATION, ORIGINALS)
     for name in args:

@@ -64,7 +64,9 @@ Módulos de apoyo: `cadenas` (cadenas serializadas e `id`), `esquemas` (formato 
 con texto, solo datos), `lector` (lee un objeto con su esquema y sustituye textos), `juego`
 (borde con UnityPy), `literales` (textos del código, en `global-metadata.dat`), `respaldo` y
 `traducciones` (lectura de `.jsonl` y reparto por archivo). `letras` es la tabla de anchos
-de letra de la fuente del diálogo, solo datos.
+de letra de la fuente del diálogo, solo datos. `arreglos` es la lista cerrada de erratas
+de datos del juego que el mod corrige (un entero que no es texto); `construir` solo
+aplica un arreglo al objeto que lleva alguna traducción.
 
 Formato de traducción, una cadena por línea:
 
@@ -81,6 +83,9 @@ Formato de traducción, una cadena por línea:
   (un nombre, un número), se pone en `es` igual que el original.
 - Campo opcional `"sin_glosario": ["stake"]`: términos del glosario que en esa frase no
   tienen su sentido de ambientación («the stakes are high»).
+- Campo opcional `"errata": true`: el original repite texto por error y la traducción
+  lo pone una sola vez, así que no lleva sus mismos saltos de línea (hoy solo la misión
+  `A3-P4-1`). Quien reescriba el archivo tiene que conservar el campo.
 - Construir parte siempre de `respaldo/`, nunca de un archivo ya parcheado. Un archivo al que
   no le toca ninguna traducción se copia tal cual, así que sin traducciones el juego queda
   idéntico al original.
@@ -177,6 +182,18 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
 - Interfaz: diario (`JournalSubCategory`, `JournalMainCategory`), misiones
   (`MainStoryMissionData`, `PoliticalPlayMissionData`), fórmulas (`FormulaDefinitionSO`),
   distritos y bandas (`DistrictInfo`, `GangInfo`) y textos sueltos (`TextMeshProUGUI`).
+- Ficha del diario (`JournalSubCategory`): clave, título, cuatro enteros, cuerpo, ficha y
+  un puntero. El cuarto entero es la categoría: 1 personajes (128 fichas), 2 lugares (83),
+  3 glosario (66) y 4 tutoriales (9). Una ficha se actualiza desde una escena con
+  `LockItem` sobre la versión vieja y `UnlockItem` sobre la nueva (`…JournalP2`), que
+  apuntan al objeto, no al título.
+  - Errata del original: `JuanJournalP2` lleva categoría 0. Al final de `DTA3-P5-4` se
+    actualizan las fichas de los tres Arcontes y la de Juan Rojas sale en la lista, pero
+    su página queda en blanco. `tools/arreglos.py` le pone el 1 (deducido de los
+    datos; falta verlo en el juego). El test de arreglos sobre el juego real falla si un
+    parche corrige el dato o cambia el objeto: entonces se quita el arreglo.
+  - La otra ficha con categoría 0, `EbreleJournalB` («Firefighter», en
+    `sharedassets1.assets`), no la desbloquea ninguna escena y no se toca.
 - Misión: título, nombre y descripción. El nombre es nuevo (parche 26779970) y solo lo
   llevan el prólogo y las `PLFINAL*` («Opera Auditorium», «Kreuzberg Takeover»). Por los
   literales que usa el código, es lo que el historial de autoguardado pone tras «After: »;
@@ -262,6 +279,8 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
     aunque el original se pase; las de juego político, que van a la ventana de misión del
     mapa, no ocupan más líneas que el original;
   - las opciones de escena caben en una línea (ancho 56, contando cada mayúscula como 1,4);
+  - las descripciones de las misiones de historia caben en la pantalla «Próxima misión»
+    (ocho renglones de 22,7 cuerpos, o los del original si tiene más);
   - las etiquetas de hablante caben en una línea (22 caracteres);
   - las etiquetas del menú de opciones caben en una línea (14 caracteres; 28 la de las
     texturas, cuyo recuadro mide el doble);
@@ -270,13 +289,15 @@ y `construir` (también `--restaurar`) se niegan a actuar, porque mezclarían do
   - los textos del cuaderno del laboratorio no ocupan más líneas que el original (53
     caracteres por línea; una línea de efecto puede ocupar dos);
   - las variantes H y HL de una parte, y las rutas alternativas (dos escenas de una parte
-    que comparten 15 cadenas o más), traducen igual el texto que comparten;
+    que comparten 15 cadenas o más), traducen igual el texto que comparten; los cinco
+    finales cuentan como una sola parte;
   - ninguna traducción vacía, ningún `id` repetido, mal formado o que no exista en el juego;
   - si el original contiene un término del glosario (`oficial` o `aprobado`), la traducción
     usa su forma aprobada, salvo excepción declarada con `sin_glosario`;
   - donde el original de una misión lleva una marca que el código busca en su texto, la
     traducción lleva esa marca tal como está traducida en `interfaz/codigo.jsonl`;
-  - el glosario no tiene filas duplicadas ni mal formadas.
+  - el glosario no tiene filas duplicadas ni mal formadas, y `personajes.csv` tampoco
+    (una coma sin comillas en las notas parte el campo y la fila gana una columna).
 - Las comprobaciones que comparan con el original necesitan `originales/` y solo se ejecutan
   en local; en GitHub Actions se comprueban el formato de los `.jsonl` y el glosario.
 
@@ -496,6 +517,21 @@ Decisiones de la historia que el usuario aprobó antes de traducir; valen para t
   alimentación) y la traducción sigue en cada línea lo que diga el original.
 - «squat» es «okupa», pero «casa okupa» la primera vez que Lenz se lo dice a Alice
   (`DTA1-P7-1`), donde «okupa» a secas se lee como la persona.
+- Pantalla «Próxima misión» (`AliceMissionScreen/Panel/Body`, tres copias iguales en
+  `sharedassets1.assets`): la descripción de la misión (`MissionDescription`) va en un
+  recuadro fijo de 500 por 150 unidades, en Cormorant Garamond Regular de cuerpo 20, sin
+  autoajuste y **centrada en vertical**: lo que no cabe se sale a partes iguales por
+  arriba, sobre el nombre del lugar (`ActivityTitle`, a 22 unidades), y por abajo, sobre
+  el botón «Iniciar misión» (a 32). Comprobado el 17-12-2026 con una captura del
+  usuario: la misión `A3-P4-1`, cuyo original repite dos veces el texto, ocupaba 11
+  renglones, su primer renglón tapaba el lugar y el último quedaba bajo el botón. Con
+  el tamaño de texto 1,1 el renglón mide unas 26,6 unidades: siete renglones caben
+  limpios y ocho llegan justo al título (diez misiones ya jugadas los tienen y el
+  usuario no vio nada raro). `tools.validar` parte los renglones a 500 / (20 × 1,1)
+  cuerpos y da error («no cabe en la pantalla de misión») si pasan de ocho y del
+  original; la simulación peca de prudente (cuenta 7 donde el juego puso 6). Sin
+  comprobar: si las marcas («PRESENTE: ALICE», « - esta misión termina la noche») se
+  dibujan ahí o el código las quita; la validación las cuenta.
 - Ficha de banda del mapa de influencia: el recuadro no desplaza el texto y lo que pasa de
   la línea 13 se sale por debajo (comprobado en el juego el 16-11-2026 con los Zmey). Caben
   13 líneas de unos 50 caracteres, contando la línea en blanco entre párrafos; las fichas
@@ -567,7 +603,8 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
    jugado y revisado.
 5. **Acto 2** (cerrada): 72 escenas en 13 partes, más las 72 de juego político que se
    juegan en el mapa durante el acto. Se tradujo en 11 bloques. *Cierre:* igual.
-6. **Acto 3 y finales**: 22 escenas y 5 finales. *Cierre:* el juego se completa en español.
+6. **Acto 3 y finales** (cerrada): 22 escenas y 5 finales. Se tradujo en 8 bloques.
+   *Cierre:* el juego se completa en español.
 7. **Revisión global**: coherencia de todo el texto, imágenes con texto incrustado y
    correcciones acumuladas. *Cierre:* ninguna cadena sin traducir ni aviso de validación.
 8. **Publicación**: instalador `.exe`, instrucciones en el README y versión 1.0 en GitHub
@@ -575,14 +612,302 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
 
 Peso aproximado del texto: acto 0, 8 %; acto 1, 37 %; acto 2, 35 %; acto 3, 20 %.
 
-**Fase actual: 6, acto 3 y finales, sin empezar: 4.500 cadenas; antes de traducir hay
-que proponer al usuario el reparto en bloques.**
+**Fase actual: 7, revisión global. Sin empezar: falta acordar el plan con el usuario.
+No queda ninguna cadena sin traducir en todo el juego.**
+La fase 6 se cerró el 18-12-2026: el usuario jugó y aprobó los 8 bloques del acto 3 y
+el final de su partida, con las dudas de cada uno; los bloques 1 a 4 no necesitaron
+correcciones y los 5 y 6 llevaron tres (ver su registro), construidas después de que
+terminara de jugar, así que no las ha visto en pantalla.
 La fase 5 se cerró el 17-12-2026: el usuario jugó y aprobó los 11 bloques del acto 2
 (con su juego político y las tomas de distrito) y las dudas de cada uno; los bloques
 4 a 6 llevaron correcciones (16-12-2026) y los 7 a 11 no necesitaron ninguna.
 La fase 4 se cerró el 17-11-2026: el usuario jugó y aprobó los 11 bloques (acto 0, partes
 2 y 3; acto 1 entero con su juego político) y las dudas de cada uno. Los actos 0, 1 y 2
 no tienen ninguna cadena sin traducir. Al cerrar una fase, se actualiza esta línea.
+
+Registro de la fase 6, con el plan que el usuario aprobó el 17-12-2026:
+
+- 8 bloques en orden de juego: 1) P1-1; 2) P2-1, 2, 3 y 5; 3) P3-1 y P3-2; 4) P3-3 y
+  P3-4; 5) P4-1 y P4-2; 6) P5-1 a P5-4; 7) P5-5 a P5-11; 8) los cinco finales. No existe
+  `DTA3-P2-4`. Son 4.500 cadenas, unas 4.020 distintas.
+- El acto es lineal y alterna narrador: P1 Alice, P2 Lenz, P3 Alice, P4 Lenz, P5-1
+  Lucinde (la Ópera Garnier desde su lado), P5-2 a 4 Alice y, de P5-5 a P5-11, Lenz en
+  las impares y Alice en las pares. El final lo decide `cooperation_zone`, que se fija
+  en `DTA3-P5-9`: negativo (`DTENDNEGATIVE`), neutral (`DTENDINGNEUTRALA` con Ldescu si
+  `CrowDestroyedMandate`, `B` con Sofia si no) o positivo (`DTENDINGPOSITIVE1`, Alice en
+  París, y después `2`, Lenz).
+- Texto compartido: `DTA3-P3-3` y `4` (349 cadenas; la segunda añade una línea) y
+  `DTA3-P5-2` y `3` (idénticas), según `MadameConvinced`; `DTENDINGNEUTRALA` y `B`
+  comparten 111. Desde el bloque 8, `tools.validar` exige la misma traducción entre
+  los finales que comparten texto: su nombre no lleva parte, así que `part_of` los
+  cuenta a los cinco como una sola (con sus tests).
+- No hay variantes H y HL: la mano de Alice se resuelve con `AliceLostHand` dentro de
+  `DTA3-P1-1`.
+- Líneas cuyo original pasa de cuatro renglones: 15 distintas (5 en el bloque 2, una de
+  siete renglones en `DTA3-P2-5`; 5 en el 3; 3 en el 4; 1 en el 5; 1 en el 7).
+- Doctor Morgan: en el acto 3 la narración dice «he» y «his» de forma constante; el
+  usuario mantiene la regla (17-12-2026): sin marcas de género. «Memoriam» está en los
+  manuales tal cual y entra en el glosario en el bloque 2.
+- **Bloque 1 hecho** el 17-12-2026: `DTA3-P1-1` (504 cadenas). `tools.validar` sin
+  errores, ruff y pytest en verde, juego construido. Falta que el usuario lo juegue.
+- Estilo del bloque 1. Tratamiento: Alice, Diron y Fadwa se tutean; Fadwa llama
+  «Danielle» a Diron; Hacène tutea a Diron y Alice le habla de usted; el Archivo
+  Viviente trata de usted a Alice («señora Lytelton», «su misión») y ella la tutea
+  («Habla.», «Haz constar que…»). «Berlín» va en masculino, como en el resto del juego
+  («Berlín está unificado», «un Berlín sumiso»). «crews» es «bandas» y «my crew», «mi
+  gente»; «captains», «capitanes»; «second», «segundo» («segundo al mando» de Lenz);
+  «hound», «sabueso» («el perro» en boca de Lenz); «forecourt», «explanada»;
+  «parapet», «pretil»; «safe houses», «pisos francos»; «dead drops», «buzones
+  muertos»; «surety», «garantía»; «proxy», «intermediaria»; «assignment», «misión»;
+  «Limousin», «Lemosín»; la «tag» de Yaşar que lleva Fadwa, «chapa»; «the grey lady»,
+  «la señora de gris». Poderes: `[DESPEJAR EL TERRENO]`, `[IMPLANTAR SUGESTIÓN]`,
+  `[DOMINACIÓN]`, `[PRESENCIA]`. Opciones de la Bestia: «SUELTA A LA BESTIA.» y «MATA
+  AL ARCHIVO.». El cuadro de diálogo admite más de lo que parece: la línea más larga
+  del bloque tiene 294 caracteres y ocupa 3,9 renglones.
+- Dudas del bloque 1, aprobadas por el usuario el 17-12-2026 (falta que lo juegue):
+  las cuatro respuestas ante Lucinde («Fight.», «Flee.», «Freeze.», «Fawn.») como
+  «Lucha.», «Huye.», «Quédate quieta.» y «Complácela.»; «Mark her.» como «Márcala.»;
+  «off the podium» como «fuera de la tribuna»; «clean as a whistle» como «limpio como
+  una patena»; «Hold back.» como «No se lo cuentes todo.»; «bandas», «la señora de
+  gris» y «chapa». No le convenció «¿Eres hombre o máquina?», dicho a una mujer: el
+  «man» genérico de Diron es «persona» («Una persona sin dudas es una máquina», «¿Eres
+  persona o máquina?») y la réplica de Alice sigue siendo «Soy la mujer que te está
+  quitando esta ciudad». Vale para todo el juego: un «man» genérico dicho de una mujer
+  o a una mujer no se traduce por «hombre».
+- Scripts auxiliares rehechos el 17-12-2026 en la carpeta temporal de la sesión:
+  `arbol.py` (lee la estructura completa de las escenas del respaldo, con caché; los
+  demás lo importan), `compacto.py`, `busca.py` (con `-e` busca en el español),
+  `aplicar.py`, `largas.py`, `resumen.py <prefijo>…` (cadenas, hablantes, variables y
+  texto compartido de cada escena), `misiones.py <prefijo>…` (orden de juego: cada
+  misión con la lista de las que desbloquea) y `nuevos.py` (términos con mayúscula que
+  solo salen en el acto 3). Al filtrar la vista compacta no hay que quitar los
+  renglones con «eventos:»: algunos son opciones. Añadidos después: `leer.py <escena>`
+  (vista de lectura de la compacta, sin repetidas), `mide.py <mapa>…` (qué líneas y
+  opciones de un mapa no caben, antes de aplicarlo) y `prueba.py` (renglones de las
+  frases que se le pasan por la entrada). Para medir pantallas: `rects.py <ruta>…`
+  (recuadros), `tmp_info.py <ruta>…` (cuerpo, autoajuste y alineación de los textos),
+  `tmp_fuente.py <ruta>…` (fuente y márgenes) y `mision_lineas.py` y `mision_ver.py`
+  (renglones de cada descripción de misión en la pantalla «Próxima misión»).
+- **Bloques 2, 3 y 4 hechos** el 17-12-2026: bloque 2, `DTA3-P2-1`, `2`, `3` y `5` (375
+  cadenas); bloque 3, `DTA3-P3-1` y `2` (449); bloque 4, `DTA3-P3-3` y `4` (350
+  distintas, ensambladas por `id` en las dos). `tools.validar` sin errores, ruff y
+  pytest en verde (185 tests), juego construido. Hubo que apretar 40 líneas que pasaban
+  de cuatro renglones (18, 13 y 9), sin quitar contenido.
+- Herramientas: `tools.validar` comprueba ya `personajes.csv` (`character_errors`, con
+  sus tests). Una nota sin comillas con una coma dentro había dejado la fila de Hacène
+  con siete columnas desde el bloque 1 y nada lo avisaba; `personajes.csv` se edita
+  fila a fila, sin reescribirlo entero con el módulo `csv` (cambia las comillas de las
+  demás filas).
+- Corrección en lo ya aprobado: en `DTA2-P5-3`, «The old Duskborn I met in Warsaw» pasa
+  a «La vieja Crepuscular que conocí en Varsovia» (y «a la muñeca», como el original),
+  porque `DTA3-P2-5` dice que era una mujer («the old woman from Warsaw»).
+- Corrección del 17-12-2026, con el usuario jugando el bloque 2: en la pantalla de la
+  misión `A3-P4-1` («Segunda toma») el texto se pisaba con el nombre del lugar y con el
+  botón, porque el original trae la descripción dos veces. La traducción la pone una
+  vez (`"errata": true`). De paso se midió la pantalla y `tools.validar` la comprueba
+  (con sus tests; 190 en total); la única otra misión que pasaba del original era
+  `A1-P8-1` (10 renglones frente a 9), apretada a 9 sin quitar contenido («la
+  mochila», «dar la bolsita», «no deja de restregarme»). El usuario decidió ese mismo
+  día dejar el límite en ocho renglones y no bajarlo a siete, que habría obligado a
+  apretar diez descripciones ya aprobadas de los actos 1 y 2.
+- Tratamiento en los bloques 2 a 4: Lenz tutea a todos; Sig, atado a Alice, tiene que
+  llamarlo «supervisor» y se le escapa «chaval» (boy); Ralle tutea a Lenz y a Alice.
+  Thomas, narrador del recuerdo de `DTA3-P2-3`, habla en registro culto y desdeñoso.
+  Hacène y Alice siguen de usted («Vi lo que se le escapó…, Lytelton»); Juan y Tamamo
+  tutean a Alice; Lucinde tutea a todos, también a Hacène, que le contesta de usted.
+  Alice no deja el usted con Lucinde ni al pasar de «Justicar» a «Lucinde» («¿Habla
+  ahora por toda la Camarilla, Lucinde?», «La estoy corrigiendo, Lucinde»). En el
+  consejo: Fadwa, Diron, Müller y Oraya se tutean con Alice; Shang y Sig la tratan de
+  usted y ella los tutea. Doctor Morgan va sin marcas de género también en la
+  narración de Alice: se repite «Morgan» o se rehace la frase («quien sale de nuestro
+  punto ciego», «La otra persona lleva…»). El aliado que acude solo al consejo cambia
+  según la partida: «la persona que tengo enfrente», «quien ha venido».
+- Estilo del bloque 2 (Lenz): «el Memoriam», en masculino y ya en el glosario
+  (`oficial`); los motes del Reinegger, «Seda Roja» y «Gafas Azules» (`aprobado`);
+  «tie clip», «el pasador» y «el león»; «pouch», «bolsita» (de Thomas), y «packet»,
+  «papelina» (las dosis de la calle); «ledger», «libro»; «account string», «cadena de
+  cuenta»; «guarantor», «avalista» («BERLÍN NECESITA NUEVO AVALISTA. NOMBRE: _»);
+  «runner», «mensajero»; «dead drop», «buzón muerto»; «probate», «herencias»; «shell
+  companies», «empresas pantalla»; «night-side», «del lado nocturno»; «the Channel»,
+  «el Canal»; «kiosk», «quiosco»; «Kindred tourists», «turistas Vástagos»;
+  «cremulator», «cremulador»; «Columbo», «Colombo». «Herr Geheimdienst», «Frau
+  Krüger», «Hertha», «S-Bahn», «U-Bahn» y «Benirràs» se dejan. Opciones:
+  `[ALCANCE LEJANO]` y `[NEBLINA]`.
+- Estilo de los bloques 3 y 4 (Alice): «hooked blade», «hoja ganchuda»; «kill box»,
+  «la ratonera»; «the tell» de Juan, «el aviso»; «sedan», «sedán»; «courier slip»,
+  «resguardo de mensajería»; «body camera», «cámara corporal»; «rally point», «punto
+  de reunión»; «aegis», «égida»; «remain available for review», «permanecer a
+  disposición para el examen» (como «examine su trabajo» en `DTA3-P1-1`); «the winter
+  safehouse», «el piso franco de invierno»; «boss», dicho ya de Alice, «la jefa»;
+  «sunshine», «encanto» (como en el acto 2); «colours», «colores»; «crew», «banda» o
+  «los míos»; «brewers», «los cerveceros» (los de la fábrica de los Zahir-Kara);
+  «made», «fichados»; «lower routes», «las rutas de abajo»; «museum marker», «la ficha
+  del museo»; «leverage», «una baza»; «dirt», «trapos sucios»; «stash houses»,
+  «zulos»; «bounties», «recompensas»; «burner», aquí, «móvil de prepago». Opciones:
+  `[FORTALEZA]`, `[COMPELER]` y, de la Bestia, «ÚSALOS.».
+- Dudas de los bloques 2 a 4, aprobadas todas por el usuario el 17-12-2026: «Seda
+  Roja» y «Gafas Azules»; «avalista»; «papelina» y «bolsita»; «en vena» por «in my
+  veins» en la línea de siete renglones de `DTA3-P2-5`; el usted de Alice a Lucinde
+  cuando la desafía (se descartó que la tuteara desde «La estoy corrigiendo», aunque
+  Lucinde le conteste «Ahora suenas igual que Étienne»); «la ratonera»; «hoja
+  ganchuda»; «la jefa»; «los cerveceros»; «la ficha del museo»; «esa puta de Lucinde»
+  (that whore Lucinde); «me colgaste una diablerie»; «zulos»; «O con expurgarlos»
+  por «Or to curate them»; «El puto Colombo»; «encanto» (sunshine); y el usted de
+  Hacène a Lucinde. El usted de Alice a Lucinde dura hasta el final de `DTA3-P5-4`
+  (ver más abajo).
+- **Alice y Lucinde, decisión del usuario del 18-12-2026**: Alice la trata de usted,
+  la llame como la llame y aun peleando con ella, hasta sus últimas palabras antes de
+  la ejecución, al final de `DTA3-P5-4`. Ahí rompe a tutearla, para que el cambio
+  golpee: «No. Fuck you.» es «No. Que te jodan.», y lo que sigue en esa rama va de tú
+  («No tienes derecho a esto», «Querías a Diron»). Esa respuesta es una de cuatro
+  ramas paralelas con las que acaba la escena; en la otra en que Alice se dirige a
+  Lucinde («Tell her what was yours») rompe igual: «Tú lo empezaste. Bien. Me
+  empujaste a Berlín…». Las otras dos no llevan tratamiento. Desde ahí Alice tutea a
+  Lucinde en todo lo que queda, finales incluidos (el juego no guarda qué rama se
+  eligió). Primero se probó el corte en la sentencia de `DTA3-P3-2` y el usuario lo
+  descartó: todo lo anterior al «Fuck you» sigue de usted.
+- El usuario jugó los bloques 1 a 4 y los aprobó sin correcciones (17-12-2026).
+- **Bloques 5 y 6 hechos** el 18-12-2026: bloque 5, `DTA3-P4-1` y `P4-2` (537
+  cadenas); bloque 6, `DTA3-P5-1` a `P5-4` (610 distintas; `P5-2` y `P5-3` son
+  idénticas y van ensambladas por `id`). `tools.validar` sin errores, ruff y pytest en
+  verde (190 tests), juego construido. Hubo que apretar 11 líneas que pasaban de cuatro
+  renglones (7 en el bloque 5 y 4 en `DTA3-P5-4`), sin quitar contenido. Falta que el
+  usuario los juegue.
+- Tratamiento en el bloque 5 (Lenz): tú mutuo con Sig, Shang, Ralle y el Chico sin
+  hogar («el chaval de Kotti», «el crío»); Thomas, en el Memoriam de `DTA3-P4-1`, lo
+  tutea y lo llama «Lorenz» (Lorenz von Falkenberg, sin traducir); Sang y Lenz se
+  tutean en la visión de `DTA3-P4-2`, y su <i>bảo bối</i> se deja.
+- Estilo del bloque 5: «Clan de la Noche» (Night Clan, de los manuales; en el
+  glosario) y «las Sombras» (the Shadows, `aprobado`); «King in exile», «Rey en el
+  exilio»; «black vein», «veta negra», como las «vetas negras» del diabolista en los
+  manuales; «The mark of the spirit-thief», «La marca del ladrón de espíritus»;
+  «line», «raya»; «tabs», «pastis»; «pouch», «bolsita»; «burner», «móvil de prepago»;
+  «runner», «mensajero», y «courier», «correo»; «sweep», «batida»; «city watch»,
+  «guardia urbana»; «western lines», «líneas del oeste»; «intercepts», «escuchas»;
+  «the hook», «el anzuelo»; «doorway», «portal»; «the Mandate play», «la jugada del
+  Mandato»; «junkie», «yonqui»; «my old man», «mi viejo»; «cat's out of the bag», «se
+  descubre el pastel»; «one thousand miles», «mil kilómetros». «La Belle», <i>Life</i>
+  y «El Párrafo 175» van así. Erratas del original: «Less sweat» es «Menos dulce» y
+  «trance of the beer», «rastro». «elder brother» lleva `sin_glosario`. «One of the new
+  arrivals» es «Alguien de los recién llegados», sin género. Onomatopeyas: «Bum-bum»,
+  «Palmada», «CRAC». Opciones de la visión: «Resiste. Que mande tu propia mente.»,
+  «Ríndete. Deja que te hunda.», «Ánclate. Aférrate a un punto fijo.», «Métete el
+  chute.», «Súmate al sueño.», «Sal por la tangente.», «Córtalo en seco.» y, de la
+  Bestia, «MUERDE.».
+- Tratamiento en el bloque 6: en `DTA3-P5-1` narra Lucinde (femenino), que tutea a
+  Thomas, y él la trata de usted («Envíeme a Berlín»). En `P5-2` a `P5-4` narra Alice:
+  el mensajero de la Rosa Negra la tutea y ella a él; Tamamo y Alice se tutean; Diron
+  tutea a Lucinde («Bienvenida, Su Puta Alteza», «zorra sádica»); Alice trata de
+  usted a Lucinde («Pare. Por favor.», «Usted preparó el terreno») hasta sus últimas
+  palabras, donde rompe a tutearla («No. Que te jodan.», «Tú lo empezaste.»);
+  Sig sigue de usted aunque la llame «Alice» («Alice, escuche…») y ella le contesta
+  de tú; Müller y Alice, de tú; Morgan trata de usted a Lucinde; Lenz la tutea por el
+  altavoz. Doctor Morgan sigue sin marcas de género en toda la pelea.
+- Estilo del bloque 6: «opera glasses», «gemelos de teatro»; «box», «palco»; «the
+  house», «la sala»; «usher», «acomodador»; «pink scarf», «chal rosa» (es la misma
+  ghoul de Étienne del prólogo, donde el original dice «pink shawl»); «herd», «rebaño»; «stronghold», «bastión»;
+  «service road», «vía de servicio»; «route board», «tablero de rutas»; «ferrule» y
+  «catch» del paraguas, «contera» y «cierre»; «rapier», «estoque», y su «guard»,
+  «guarnición»; «the hook», aquí, «el gancho» (de la hoja ganchuda); «the tell», «el
+  aviso»; «walking wounded», «heridos que pueden andar»; «triage», «triaje»; «the
+  sweep», «la batida»; «stock», «el género»; «Blood slave», «esclavo de Sangre»;
+  «empty chairs», «sillas vacías»; «Enough», «Basta». «Wedding», «Moabit», «Seestraße»
+  y «Kotti» se dejan. Poder: `[RESILIENCIA]`. Opciones de la Bestia: «DESTRUYE A
+  TAMAMO.», «DESTRUYE A LOS ESCOLTAS.» y «CEDE EL CONTROL.». La frase de Oraya, «dónde
+  estarías cuando cayera la torre».
+- En `DTA3-P5-4` el traidor del museo cambia según la partida (Müller, Sig o nadie), y
+  Lenz interrumpe la ejecución por un altavoz: ahí acaba el bloque 6 y empieza la
+  alternancia Lenz/Alice del bloque 7.
+- Dudas de los bloques 5 y 6, resueltas por el usuario el 18-12-2026. Aprobadas: «las
+  Sombras»; «La marca del ladrón de espíritus»; «guardia urbana»; «el anzuelo»;
+  «pastis»; «El Párrafo 175»; «Súmate al sueño.»; el tuteo de Thomas a Giorgiana de
+  Vries; «Alguien de los recién llegados»; «Menos dulce» por la errata «Less sweat»;
+  «Su Puta Alteza»; «tablero de rutas»; y «Lorenz» sin traducir. Corregidas: «pañuelo
+  rosa» pasa a «chal rosa», porque es la misma escena y la misma mujer del prólogo (una
+  escena que vuelve desde otro narrador lleva las palabras de la primera vez); y
+  «Váyase a la mierda» pasa a «Que te jodan», donde Alice empieza a tutear a Lucinde.
+- **Bloques 7 y 8 hechos** el 18-12-2026: bloque 7, `DTA3-P5-5` a `P5-11` (667
+  cadenas); bloque 8, los cinco finales (636; `DTENDINGNEUTRALA` y `B` comparten 111 y
+  van ensambladas por `id`). `tools.validar` sin errores y sin cadenas pendientes, ruff
+  y pytest en verde (192 tests), juego construido. Hubo que apretar 11 líneas que
+  pasaban de cuatro renglones (6 en el bloque 7 y 5 en los finales), sin quitar
+  contenido. Falta que el usuario los juegue.
+- Tratamiento en el bloque 7: Lenz y Lucinde se tutean; ella lo llama «Crepuscular» y
+  «sangre débil». Sig y Müller tratan de usted a Lucinde («¿Lo quiere a él
+  negociando?»). Alice, en las escenas pares, ya tutea a Lucinde («Me preguntaste cómo
+  me ocuparía de Diron») y habla de vosotros a Lenz y a ella juntos («Berlín no es
+  vuestro para negociarlo»). En `DTA3-P5-5` Lenz habla un rato con la voz de Thomas:
+  registro formal, pero de tú («<i>le diste instrucciones</i>»). Morgan sigue sin
+  marcas de género («Ni Juan ni Morgan reciben una orden», «Lenz ve acercarse a
+  Morgan»). Tres líneas de `DTA3-P5-5` traen mal la etiqueta de hablante en el
+  original y se traducen como lo que son, frases de Lucinde.
+- Estilo del bloque 7: «check-in», «llamada de control»; los botones «RELEASE» y
+  «SEND», «LIBERAR» y «ENVIAR», y «release screen», «pantalla de envío»; «the
+  package», «el paquete»; «anonymous hunter intake», «ventanilla anónima de
+  cazadores»; «goes dark», «enmudece»; «dealers», «camellos» en boca de Lenz y
+  «traficantes» en la de Lucinde; «stock» y «product», «género»; «handoff», «enlace»
+  (el contacto) o «entrega» (la cita); «jars», «tarros»; «corners», «esquinas»;
+  «Wholesale», «Al por mayor»; «Team Lenz», «Equipo Lenz»; «trip-sitter»,
+  «acompañante de viajes titulado»; «the Institute», «el Instituto»; «warlock» en
+  minúscula, «brujo»; «weaning process», «proceso de destete»; «staked», «estacada»,
+  y «stake her», «estacarla»; «lieutenant», «lugarteniente»; «bi-monthly», «cada
+  quince días»; «addendum», «<i>adenda</i>»; «sob story», «historia lacrimógena»;
+  «review», «examen», como en el resto del acto («No habrá examen»). «Käpt’n
+  Offensichtlich» se deja. «My patience is wearing thin, thin-blood» es «Mi paciencia
+  se debilita, sangre débil». «Final Death» con mayúscula es «Muerte Definitiva».
+- Despedida de `DTA3-P5-10` (narra Alice): «Te dije que no te necesitaba.», «Quería
+  volver.», «De haber sido tú, yo habría hecho lo mismo.», «Intenta al menos aguantar
+  hasta que yo despierte del letargo.» y «Cuando me encuentres, cuéntame lo que me he
+  perdido.»; las dos últimas vuelven en cursiva como recuerdo de Lenz en los finales
+  y llevan las mismas palabras. «Buenas noches, Lenz.» y «Noches, Alice.».
+- Tratamiento en los finales: Lenz tutea a todos (Yaşar, Shang, Fadwa, Tuyet, Sofia,
+  Lucinde por teléfono) y habla a la Capilla de vosotros («¿Y qué necesitáis de mí?»).
+  Ldescu, que en el acto 2 lo tuteaba, lo trata ahora de usted («Herr Lenz. Berlín
+  habla de usted con sorprendente frecuencia»); Sofia, nueva Regente, lo tutea («Seré
+  breve, Lenz»). En `DTENDINGPOSITIVE1` Alice tutea a Lucinde («Tu versión.», «El
+  resto es tuyo.») y Juan sigue tuteando a Alice. Tuyet va sin marcas aunque el
+  original diga «she» («Vienen a la vez», «se va derecho a las hojas de ruta», «aquí
+  cada cual va de víctima»). La carta de Jennifer Stone trata de usted a Lenz
+  («Estimado señor von Falkenberg:»).
+- Los dos finales neutrales comparten el texto que habla del ghoul de la Capilla y de
+  su amo, que en uno es Ldescu y en el otro Sofia: va sin género («su <i>Regente</i>»,
+  «Lo que hagan con él cuando vuelva», «a quien regenta a los Tremere», «Mi visita se
+  va»).
+- Estilo de los finales: «stool», «taburete», y «Sig’s chair», «la silla de Sig»;
+  «ledgers», «los libros»; «route sheets», «hojas de ruta»; «allotment», «cupo»;
+  «warded storage», «almacenaje protegido», y «wards», «protecciones»; «lab
+  screening» y «assay», «análisis» y «ensayo»; «delivery windows», «ventanas de
+  entrega», y «pickup window», «ventana de recogida»; «manifests», «manifiestos»;
+  «provenance», «procedencia»; «satchel», «cartera»; «service run», «tramo de
+  servicio»; «steel partition», «tabique de acero»; «utility people», «los de
+  suministros»; «crossing», «cruce»; «toll», «peaje»; «turf», «territorio»; «the
+  completed record», «el acta»; «settlement», «acuerdo»; «patron», «patrón»; «staves»,
+  «pentagramas» (en boca de Lenz, «juego de rayas»); «bars», «compases». «Warlocks»
+  es «Brujos» (glosario). <i>Dreckapotheker</i>, «S-Bahn», «Frau Gertrude» y «Jennifer
+  Stone» se dejan; «the Pergamon» es «el Pérgamo» y, en la invitación, «Museo de
+  Pérgamo». «Salle d’Horloge» lleva la forma del prólogo, «Salle de l’Horloge». «<i>Je
+  m’achève</i>. Me acabo.», como en el prólogo. Opciones: «Prueba A.», «Prueba B.» y
+  «Nada más que alegar.»; «Entrégate al sueño.» y «Vete a descansar.»; «Sal con tu
+  no-vida.»; «Lee lo escrito.».
+- Dudas de los bloques 7 y 8, aprobadas todas por el usuario el 18-12-2026 (falta que
+  los juegue):
+  «llamada de control»; «LIBERAR» y «ENVIAR»; «estacada» y «estacarla»; «proceso de
+  destete»; «Equipo Lenz»; «acompañante de viajes titulado»; «Mi paciencia se
+  debilita, sangre débil»; el usted de Ldescu a Lenz en el final; el tuteo de Sofia y
+  Lenz; «su <i>Regente</i>» por «his master»; «el Pérgamo»; «cupo»; «el acta»; «En el
+  quinto se acabó a sí mismo»; «Se piró a París, joder»; «Hazle sitio.» (Scoot over) y
+  «Ponlo en la mesa.» (Put him down, la foto de Sang); y «Lee lo escrito.».
+- Correcciones del 18-12-2026, con el usuario jugando los bloques 5 y 6 (construidas
+  ese mismo día, cuando ya había terminado de jugar): en `DTA3-P4-1`, el mensaje cortado pasa de «hay una mujer de
+  rojo esta» a «hay una mujer de rojo que está…» (el original no lleva puntos
+  suspensivos, pero sin ellos no se entendía que la frase queda a medias); en
+  `DTA3-P5-4`, «Las criaturas desdichadas que invoques cuando necesitas» pasa a «Sean
+  cuales sean las criaturas desdichadas que invocas cuando necesitas»; y la página en
+  blanco de la ficha de Juan Rojas, que es una errata de datos del original (ver «Ficha
+  del diario»), se corrige con `tools/arreglos.py` (con sus tests; 198 en total).
+  Sin aclarar: en esa misma captura «Lucinde» sale dos veces en la lista de personajes;
+  no depende de la traducción (el título no cambia y las fichas se desbloquean por
+  puntero).
 
 Registro de la fase 5, con el plan que el usuario aprobó el 17-11-2026 (donde dice que
 falta jugar algún bloque, ya está jugado):
@@ -629,7 +954,9 @@ falta jugar algún bloque, ya está jugado):
   relleno repite dos veces un párrafo de `DTA2-PLOTPL8`). Las líneas de `DTA2-PLOTPL*`
   ocupan hasta 6 renglones de 76 en el original y la traducción no pasa de ahí
   (`tools.validar`: «no cabe en la ventana de misión»); **falta medir esa ventana en el
-  juego** para cambiar esa regla provisional por la medida real.
+  juego** para cambiar esa regla provisional por la medida real. Leído en los archivos
+  el 17-12-2026, sin comprobar en el juego: el recuadro de `LineText` mide 520 por 258
+  unidades, con letra de cuerpo 24,7, justificada y centrada en vertical.
 - Líneas de diálogo cuyo original pasa de cuatro renglones y hay que apretar al traducir:
   en el acto 3, nueve, de ellas una de siete renglones en `DTA3-P2-5`. Las del acto 2 ya
   están apretadas: las dos de la parte 4 (tras verlas cortadas el usuario), la que

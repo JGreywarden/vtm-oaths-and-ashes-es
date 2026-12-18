@@ -8,6 +8,7 @@ BACKUP = ROOT / "respaldo"
 ORIGINALS = ROOT / "originales"
 TRANSLATION = ROOT / "traduccion"
 GLOSSARY = TRANSLATION / "glosario.csv"
+CHARACTERS = TRANSLATION / "personajes.csv"
 HASHES = Path(__file__).with_name("hashes.json")
 # literales de texto del código; es el único archivo con texto que no está en la raíz
 METADATA = "il2cpp_data/Metadata/global-metadata.dat"

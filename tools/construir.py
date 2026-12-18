@@ -5,6 +5,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from tools.arreglos import fix_object
 from tools.cadenas import text_id
 from tools.juego import game_running, load_file, object_name, script_classes, text_objects
 from tools.lector import Field, read_fields, replace_texts
@@ -35,8 +36,11 @@ def translator(translations: Translations, name: str) -> Callable[[Field], str |
 
 
 def patch_object(schema: tuple, raw: bytes, translations: Translations) -> bytes:
-    translate = translator(translations, object_name(raw))
-    return replace_texts(raw, read_fields(schema, raw), translate)
+    """un objeto sin traducciones sale como el original, también sin su arreglo."""
+    name, fields = object_name(raw), read_fields(schema, raw)
+    fixed = fix_object(raw, fields, name)
+    patched = replace_texts(fixed, fields, translator(translations, name))
+    return raw if patched == fixed else patched
 
 
 def patch_file(source: Path, translations: Translations, classes: dict[int, str]) -> bytes | None:
