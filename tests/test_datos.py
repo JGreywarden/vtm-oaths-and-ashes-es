@@ -2,8 +2,9 @@
 
 import pytest
 
-from tools.rutas import GLOSSARY, ORIGINALS, TRANSLATION
+from tools.rutas import CHARACTERS, GLOSSARY, ORIGINALS, TRANSLATION
 from tools.validar import (
+    character_errors,
     compile_terms,
     content_errors,
     format_errors,
@@ -14,6 +15,10 @@ from tools.validar import (
 
 def test_glossary_is_well_formed():
     assert glossary_errors(load_glossary(GLOSSARY)) == []
+
+
+def test_characters_are_well_formed():
+    assert character_errors(load_glossary(CHARACTERS)) == []
 
 
 def test_translation_files_are_well_formed():

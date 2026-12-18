@@ -6,6 +6,7 @@ import json
 import pytest
 import UnityPy
 
+from tools.arreglos import FIXES, fix_object
 from tools.cadenas import text_id
 from tools.construir import build, build_file, patch_file
 from tools.esquemas import SCHEMAS
@@ -71,6 +72,17 @@ def test_every_text_object_fits_its_schema_exactly(classes):
             read_fields(schema, raw)
             found.add(object_class(raw, externals, classes))
     assert found == set(SCHEMAS)
+
+
+def test_every_fix_still_matches_the_game(classes):
+    """si un parche corrige el dato o cambia el objeto, falla aquí y se quita el arreglo."""
+    found = set()
+    for name in sorted(set(known_hashes()) - {METADATA}):
+        for _obj, schema, raw in text_objects(load_file(BACKUP / name), classes):
+            if object_name(raw) in FIXES:
+                assert fix_object(raw, read_fields(schema, raw), object_name(raw)) != raw
+                found.add(object_name(raw))
+    assert found == set(FIXES)
 
 
 def test_text_objects_finds_the_first_scene(classes):

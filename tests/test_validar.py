@@ -11,10 +11,13 @@ from tools.validar import (
     PANEL_LINES,
     PANEL_WIDTH,
     POPUP_WIDTH,
+    SCREEN_LINES,
+    SCREEN_WIDTH,
     SETTING_WIDTH,
     SPEAKER_WIDTH,
     TWIN_MIN,
     box_lines,
+    character_errors,
     clean_spacing,
     compare_errors,
     compile_terms,
@@ -28,6 +31,7 @@ from tools.validar import (
     fits_option,
     fits_panel,
     fits_popup,
+    fits_screen,
     fits_speaker,
     format_errors,
     glossary_errors,
@@ -50,10 +54,12 @@ from tools.validar import (
     same_newlines,
     same_tags,
     scene_kinds,
+    screen_lines,
     setting_kinds,
     space_errors,
     stem,
     stems,
+    story_kinds,
     term_pattern,
     text_width,
     translated,
@@ -104,6 +110,22 @@ def test_glossary_errors_reports_duplicates_and_malformed_rows():
     errors = glossary_errors(rows)
     assert [e.split(":")[0] for e in errors] == [f"glosario, fila {n}" for n in range(3, 8)]
     assert "repetido" in errors[0] and "columnas" in errors[3] and "columnas" in errors[4]
+
+
+def character(nombre, notas=""):
+    row = {"nombre": nombre, "hablante": nombre.upper(), "genero": "mujer", "quien_es": "x"}
+    return row | {"tratamiento": "tú", "notas": notas}
+
+
+def test_character_errors_accepts_good_rows():
+    assert character_errors([character("Vera"), character("Olga", "ríe, y mucho")]) == []
+
+
+def test_character_errors_reports_extra_columns_and_duplicates():
+    rows = [character("Vera"), character("Vera"), character("Olga") | {None: [" y mucho"]}]
+    errors = character_errors(rows)
+    assert [e.split(":")[0] for e in errors] == ["personajes, fila 3", "personajes, fila 4"]
+    assert "repetido" in errors[0] and "columnas" in errors[1]
 
 
 @pytest.mark.parametrize(
@@ -215,6 +237,12 @@ def test_pair_errors_reports_each_problem():
     assert len(errors) == 4 and errors[3] == "falta el término del glosario: Kindred"
 
 
+def test_pair_errors_allows_a_declared_erratum_to_change_the_newlines():
+    en, row = "Dusk\n\nWe wait.\nDusk\nWe wait.", {"id": "x", "es": "Ocaso\n\nEsperamos."}
+    assert pair_errors(en, row, TERMS) == ["saltos de línea distintos del original"]
+    assert pair_errors(en, row | {"errata": True}, TERMS) == []
+
+
 def test_pair_errors_allows_declared_glossary_exceptions():
     row = {"id": "x", "es": "Hay mucho en juego.", "sin_glosario": ["stake"]}
     assert pair_errors("The stakes are high.", row, TERMS) == []
@@ -270,6 +298,25 @@ def test_fits_mission_allows_what_the_box_or_the_original_holds():
     assert not fits_mission("Hello.", filled(BOX_LINES + 1))
     assert fits_mission(filled(BOX_LINES + 1), filled(BOX_LINES + 1))
     assert not fits_mission(filled(BOX_LINES + 1), filled(BOX_LINES + 2))
+
+
+def screen_text(lines: int) -> str:
+    """descripción inventada de misión: título, renglón en blanco y párrafo, con esos renglones."""
+    word = "x" * int(SCREEN_WIDTH / text_width("x"))
+    return "Dusk\n\n" + " ".join([word] * (lines - 2))
+
+
+def test_screen_lines_counts_each_paragraph_and_the_blank_ones():
+    assert screen_lines("Dusk") == 1
+    assert screen_lines("Dusk\n\nWe <b>wait</b>.  ") == 3
+    assert screen_lines(screen_text(6)) == 6
+
+
+def test_fits_screen_allows_what_the_screen_or_the_original_holds():
+    assert fits_screen("Dusk\n\nWe wait.", screen_text(SCREEN_LINES))
+    assert not fits_screen("Dusk\n\nWe wait.", screen_text(SCREEN_LINES + 1))
+    assert fits_screen(screen_text(SCREEN_LINES + 1), screen_text(SCREEN_LINES + 1))
+    assert not fits_screen(screen_text(SCREEN_LINES + 1), screen_text(SCREEN_LINES + 2))
 
 
 def test_option_width_counts_capitals_as_wider_and_ignores_tags():
@@ -478,6 +525,24 @@ def test_scene_kinds_keeps_lines_and_options_of_a_scene():
     assert scene_kinds(rows) == {"a": "linea", "b": "opcion"}
 
 
+def test_story_kinds_takes_story_missions_only_from_the_missions_file():
+    rows = [
+        {"id": "a", "en": "Dusk\n\nWe wait.", "objeto": "A1-P2-3H"},
+        {"id": "b", "en": "Riot\n\nWe move.", "objeto": "A1-PL3"},
+        {"id": "c", "en": "Takeover", "objeto": "PLFINAL2"},
+    ]
+    assert story_kinds("interfaz/misiones.jsonl", rows) == {"a": "pantalla"}
+    assert kinds_of("interfaz/misiones.jsonl", rows) == {"a": "pantalla"}
+    assert story_kinds("interfaz/textos.jsonl", rows) == {}
+
+
+def test_pair_errors_reports_what_does_not_fit_the_mission_screen():
+    en, row = "Dusk\n\nWe wait.", {"id": "x", "es": screen_text(SCREEN_LINES + 1)}
+    error = f"no cabe en la pantalla de misión: ocupa {SCREEN_LINES + 1} renglones y el original 3"
+    assert pair_errors(en, row, TERMS, "pantalla") == [error]
+    assert pair_errors(en, row, TERMS) == []
+
+
 def test_kinds_of_treats_the_whole_speakers_file_as_labels():
     labels = [{"id": "a", "en": "GUARD", "objeto": "S"}, {"id": "b", "en": "MAN", "objeto": "S"}]
     assert kinds_of("interfaz/hablantes.jsonl", labels) == {"a": "hablante", "b": "hablante"}
@@ -573,6 +638,12 @@ def test_part_of_is_the_act_and_part_of_a_story_scene():
     assert part_of("interfaz/textos.jsonl") is None
 
 
+def test_part_of_puts_the_endings_in_one_part():
+    assert part_of("escenas/DTENDINGNEUTRALA.jsonl") == "DTEND"
+    assert part_of("escenas/DTENDNEGATIVE.jsonl") == "DTEND"
+    assert part_of("escenas/DTENDINGPOSITIVE2.jsonl") == "DTEND"
+
+
 def shared_rows(count, changed=()):
     """filas inventadas con ids seguidos; las de changed llevan otra traducción."""
     return [
@@ -605,6 +676,18 @@ def test_twin_errors_asks_for_the_same_translation_in_alternative_routes():
     }
     wrong = "escenas/DTA2-P10-8.jsonl: id3: traducción distinta de la de escenas/DTA2-P10-7.jsonl"
     assert twin_errors(files) == [wrong]
+
+
+def test_twin_errors_compares_the_endings_that_share_their_text():
+    files = {
+        "escenas/DTENDINGNEUTRALA.jsonl": shared_rows(TWIN_MIN),
+        "escenas/DTENDINGNEUTRALB.jsonl": shared_rows(TWIN_MIN, changed={2}),
+        "escenas/DTENDNEGATIVE.jsonl": shared_rows(TWIN_MIN - 1, changed={4}),
+    }
+    name = "escenas/DTENDINGNEUTRALB.jsonl"
+    assert twin_errors(files) == [
+        f"{name}: id2: traducción distinta de la de escenas/DTENDINGNEUTRALA.jsonl"
+    ]
 
 
 def test_twin_errors_ignores_scenes_that_only_share_a_few_phrases():
