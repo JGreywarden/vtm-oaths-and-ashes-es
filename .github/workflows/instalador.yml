@@ -1,0 +1,49 @@
+name: instalador
+
+# construye el .exe del instalador y lo deja como artefacto. no publica nada: la versión
+# de github releases se crea aparte y a mano, con el archivo que sale de aquí
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # para dejar constancia firmada de que el .exe ha salido de este flujo y de este commit
+  id-token: write
+  attestations: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - run: pip install -r requirements-build.txt
+      - run: pytest
+      - name: la etiqueta es la de la versión del instalador
+        if: github.ref_type == 'tag'
+        run: python -c "import os, sys; from tools.instalar import VERSION; sys.exit(os.environ['GITHUB_REF_NAME'] != 'v' + VERSION)"
+      - run: python -m PyInstaller tools/instalador.spec --noconfirm
+      # aquí no hay juego: se comprueba que el .exe arranca solo y lleva dentro todas sus piezas
+      - name: autocomprobación del .exe sin python a la vista
+        run: |
+          $exe = (Get-Item dist\*.exe).FullName
+          $env:PATH = "$env:SystemRoot\System32"
+          $run = Start-Process $exe -ArgumentList "--comprobar" -Wait -PassThru -RedirectStandardOutput salida.txt -RedirectStandardError errores.txt
+          Get-Content salida.txt, errores.txt
+          if ($run.ExitCode -ne 0) { exit 1 }
+          Get-FileHash $exe -Algorithm SHA256 | Format-List Hash, Path
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OathsAndAshes-ES
+          path: dist/*.exe
+          if-no-files-found: error

@@ -25,14 +25,15 @@ Idioma de trabajo: español. Responde al usuario siempre en español.
 - Pillow 13.0.0 para pintar los rótulos de las imágenes. Ya venía instalado con UnityPy;
   está en `requirements.txt` porque `tools/imagenes.py` lo importa directamente.
 - pytest para tests y ruff para formato y estilo (config en `pyproject.toml`).
-- GitHub Actions: ruff + pytest en cada push.
-- Distribución (más adelante): instalador `.exe` con PyInstaller en GitHub Releases. No se
-  instala ni se construye hasta que haya una versión que publicar.
+- GitHub Actions: ruff + pytest en cada push (`tests.yml`) y, a mano o al subir una
+  etiqueta `v*`, el `.exe` del instalador como artefacto (`instalador.yml`).
+- PyInstaller 6.22.3 para empaquetar el instalador en un `.exe`. Va fijado aparte, en
+  `requirements-build.txt`, para que la CI de tests no lo instale.
 
 ## Estructura
 
 ```
-CLAUDE.md  README.md  requirements.txt  pyproject.toml
+CLAUDE.md  README.md  LICENSE  requirements.txt  requirements-build.txt  pyproject.toml
 traduccion/
   glosario.csv          términos: en, es, categoria, estado, notas
   personajes.csv        género, quién es y tratamiento de cada personaje
@@ -44,11 +45,13 @@ tools/                  código python y hashes.json (versión del juego y sha-2
                         sus originales)
   fuentes/              letra libre para los pies de foto (Caveat) y su licencia
 tests/                  tests de pytest
-docs/                   documentación para jugadores e historial.md (registro de las
-                        fases y de los parches del juego)
+docs/                   documentación para jugadores (aviso-legal.md, la captura del
+                        instalador) e historial.md (registro de las fases y de los
+                        parches del juego)
 
 # solo en local, ignorado por git
 .venv/  respaldo/  originales/  prueba/  manuales_referencia/  .construido.json
+build/  dist/           lo que deja pyinstaller; el .exe sale en dist/
 ```
 
 ## Arquitectura
@@ -62,14 +65,21 @@ Tres pasos, cada uno un módulo pequeño de `tools/`:
 3. **construir** (`tools/construir.py`): `respaldo/` + `traduccion/` → archivos parcheados en
    la carpeta del juego. Antes comprueba que el juego no está abierto, que la versión
    instalada es la del respaldo y que cada respaldo coincide con `tools/hashes.json`; si
-   falta un respaldo, lo crea desde el original.
+   falta un respaldo, lo crea desde el original. Construye aparte, en `.construyendo/`
+   (dentro de la carpeta del juego, para estar en el mismo disco), apunta en
+   `.construido.json` lo que va a escribir y solo entonces sustituye cada archivo de una
+   vez: un corte no deja ningún archivo a medio escribir. `--restaurar` comprueba el hash
+   de cada respaldo antes de tocar nada y repone los originales de la misma forma.
 4. **validar** (`tools/validar.py`): errores de los datos y recuento de cadenas sin traducir.
 
 Módulos de apoyo: `cadenas` (cadenas serializadas e `id`), `esquemas` (formato de cada clase
 con texto, solo datos), `lector` (lee un objeto con su esquema y sustituye textos), `juego`
-(borde con UnityPy), `literales` (textos del código, en `global-metadata.dat`), `respaldo` y
-`traducciones` (lectura de `.jsonl` y reparto por archivo). `letras` es la tabla de anchos
-de letra de la fuente del diálogo, solo datos. `arreglos` es la lista cerrada de erratas
+(borde con UnityPy), `literales` (textos del código, en `global-metadata.dat`), `respaldo`,
+`traducciones` (lectura de `.jsonl` y reparto por archivo) y `rutas` (`game_paths` da, a
+partir de la carpeta del juego, sus datos, su respaldo, su estado y su manifiesto de
+Steam; para las herramientas esa carpeta es la del repo). `letras` es la tabla de anchos
+de letra de la fuente del diálogo, solo datos. `instalar` es el instalador para jugadores (lo
+que decide y lo que hace) y `ventana`, la ventana que lo enseña (ver «Notas para la fase 8»). `arreglos` es la lista cerrada de erratas
 de datos del juego que el mod corrige (un entero que no es texto); `construir` solo
 aplica un arreglo al objeto que lleva alguna traducción. `imagenes` repinta los rótulos
 de las imágenes que llevan texto (ver «Imágenes con texto»).
@@ -104,6 +114,9 @@ Formato de traducción, una cadena por línea:
 .venv/Scripts/python.exe -m tools.validar                # errores y cadenas pendientes
 .venv/Scripts/python.exe -m tools.validar escenas/DTA0-P1-1.jsonl  # lista las pendientes
 .venv/Scripts/python.exe -m tools.respaldo               # renueva respaldo/ tras un parche
+.venv/Scripts/python.exe -m tools.ventana                # el instalador, sin empaquetar
+.venv/Scripts/python.exe -m tools.ventana --comprobar    # autocomprobación sin juego
+.venv/Scripts/python.exe -m PyInstaller tools/instalador.spec --noconfirm   # el .exe
 ```
 
 ### Tras un parche del juego
@@ -570,7 +583,8 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
 
 Peso aproximado del texto: acto 0, 8 %; acto 1, 37 %; acto 2, 35 %; acto 3, 20 %.
 
-**Fase actual: 8, publicación (sin empezar).** La fase 7 se cerró el 19-12-2026: hechos
+**Fase actual: 8, publicación (en curso: plan aprobado el 19-12-2026 y bloques 1 a 4
+de 6 hechos).** La fase 7 se cerró el 19-12-2026: hechos
 los seis bloques de la revisión global y revisado todo por el usuario en el juego. No
 queda ninguna cadena sin traducir ni ningún aviso de validación. Al cerrar una fase, se
 actualiza esta línea.
@@ -586,8 +600,96 @@ vocabulario de cada bloque) está en `docs/historial.md`.
   acompañarla). La Segoe Script de Windows no se puede incluir: se usa la del equipo.
 - Con las imágenes pintadas, `resources.assets` pasa de 18,6 a 129 MB. El juego lo carga
   bien (revisado por el usuario el 19-12-2026).
-- El README dice ya que todo el juego está traducido; le faltan las instrucciones de
-  instalación, que dependen del instalador.
+- El README está rehecho para jugadores (19-12-2026): qué traduce, requisitos,
+  instalar, quitar, qué pasa tras un parche, el aviso de Windows, problemas,
+  limitaciones, Linux, colaborar, créditos y licencia. Enlaza a GitHub Releases, que
+  no tendrá nada hasta el bloque 6, y lleva una captura de la ventana
+  (`docs/instalador.png`, con una carpeta de Steam de ejemplo).
+
+Plan aprobado por el usuario el 19-12-2026 (el detalle, en `docs/historial.md`):
+
+- Seis bloques: 1) rutas y construcción segura; 2) el instalador en Python
+  (`python -m tools.ventana`); 3) empaquetado con PyInstaller; 4) GitHub Actions y
+  licencias; 5) documentación; 6) publicación y cierre.
+- Un solo `.exe` con ventana y barra de progreso, en español y sin UPX. El plan decía
+  consola con menú; el usuario lo probó y pidió la ventana el 19-12-2026.
+- UnityPy arrastra `fmod_toolkit` con `fmod.dll`, un binario propietario que no se puede
+  repartir, y lo carga al importarse. El `.exe` deja fuera `fmod_toolkit` y `pyfmodex`, y
+  `tools/sin_fmod.py` (que PyInstaller ejecuta al arrancar) pone un módulo vacío en su
+  lugar. Solo sirve para el audio, que el mod no toca.
+- El instalador busca el juego en la carpeta del propio `.exe`, luego en las bibliotecas
+  de Steam y, si no, pide la ruta. El respaldo y el estado van en la carpeta del juego,
+  con los nombres de hoy (`respaldo/`, `.construido.json`).
+- Solo en el instalador: un respaldo desfasado (de otra versión del juego) se renueva si
+  el archivo instalado tiene el hash esperado; si no, se pide verificar la integridad
+  en Steam. En el repo sigue mandando `tools.respaldo`.
+- El `.exe` que se publica lo construye un flujo de GitHub Actions en Windows y lo deja
+  como artefacto. Etiquetar y publicar son pasos aparte, solo cuando el usuario lo diga
+  y enseñándole antes qué se publica.
+- Licencias: MIT para el código y CC BY-NC-SA 4.0 para la traducción; el aviso legal
+  habla de «sus respectivos titulares». Sin firma de código en la 1.0.
+- Versión `1.0.0`, etiqueta `v1.0.0`, archivo `OathsAndAshes-ES-1.0.0.exe`. Linux y
+  Steam Deck se documentan como «sin probar».
+- Créditos: el usuario figura como JGreywarden. El `.exe` se sube a VirusTotal antes de
+  publicar (aprobado el 19-12-2026). Por decidir en el bloque 6: quién hace la prueba
+  en un equipo sin Python.
+
+El instalador (`tools/instalar.py` y `tools/ventana.py`):
+
+- `instalar` no sabe nada de la ventana y `ventana` no decide nada. El estado del juego
+  sale de comparar el hash de cada archivo con `tools/hashes.json` y con
+  `.construido.json`: instalado, original o desconocido.
+- La ventana (tkinter, que viene con Python: ninguna dependencia nueva) enseña la
+  carpeta del juego, el estado, una barra y un mensaje, con los botones «Elegir
+  carpeta…», «Instalar» (o «Reinstalar»), «Quitar» y «Salir». Cada acción corre en
+  otro hilo (`start`) y la ventana mira su avance cada 100 ms (`drain`); mientras
+  trabaja no deja pulsar nada ni cerrarse.
+- La barra avanza con los avisos de la construcción (`tick`): uno por respaldo
+  comprobado, uno por archivo construido y uno por imagen pintada, 96 en total
+  (`steps`). Quitar y mirar el juego no avisan y llevan una barra que va y viene. La
+  barra acaba llena solo si el juego queda como se pretendía.
+- El hueco del mensaje tiene alto fijo (7 renglones): un test comprueba que caben todos
+  los textos de `instalar`.
+- Antes de tocar nada mira, por este orden: juego abierto, versión de Steam distinta de
+  la del mod, carpeta sin permiso de escritura y espacio libre (400 MB para instalar,
+  100 para quitar). Ningún error llega al jugador como traza: `perform` lo convierte
+  en un mensaje.
+- Instalar: `refresh_backup` deja un respaldo verificado de cada archivo y luego llama
+  al mismo `install` que `tools.construir`. Quitar: `restore_all`, vacía el estado y
+  comprueba que el juego ha quedado como el original. No borra `respaldo/`.
+- Los textos que ve el jugador son constantes de los dos módulos, con mayúsculas y
+  puntuación normales; los mensajes en minúscula del resto de `tools/` son para quien
+  usa Python.
+- Los tests usan un juego inventado en la carpeta temporal y sustituyen la construcción
+  por una de mentira. Los de la ventana abren ventanas ocultas y se saltan solos donde
+  no hay pantalla (GitHub Actions). Sobre el juego real, el instalador solo lo ejecuta
+  el usuario.
+
+El `.exe` (`tools/instalador.spec`, bloque 3):
+
+- Un solo archivo sin consola y sin UPX, de 24,7 MB: Python con tkinter, UnityPy, Pillow,
+  las 302 traducciones, `imagenes.json`, `tools/hashes.json` y `tools/fuentes/`. No lleva el
+  glosario, los personajes, los tests ni nada del juego. El nombre sale de `VERSION`.
+- Ni UnityPy ni archspec ni las librerías de texturas tienen receta propia en
+  PyInstaller: el `.spec` añade sus archivos de datos y las variantes por procesador
+  de `etcpak` y `astc_encoder`.
+- `--comprobar` es la autocomprobación sin juego: carga las traducciones y los hashes,
+  pinta un pie con Caveat, comprime una textura DXT5 y lee los formatos de UnityPy. Es
+  lo que ejecutará GitHub Actions, donde no hay juego.
+- Licencias (bloque 4): `LICENSE` es la MIT del código; `docs/aviso-legal.md` lleva el
+  aviso legal, la licencia de la traducción (CC BY-NC-SA 4.0) y la tabla de lo que va
+  dentro del instalador. `tools/licencias.py` junta esos textos, la OFL de Caveat, la
+  licencia de Python y las de las 11 librerías de `BUNDLED` (leídas de lo instalado)
+  en `LICENCIAS.txt`, que el `.spec` genera al construir y mete en el `.exe`; lo abre
+  el botón «Licencias» de la ventana. Si cambia lo que PyInstaller mete dentro, hay
+  que cambiar `BUNDLED` y la tabla del aviso legal.
+- `.github/workflows/instalador.yml` construye el `.exe` en `windows-latest`: pasa los
+  tests, comprueba que la etiqueta es `v` + `VERSION`, ejecuta `--comprobar` con Python
+  fuera del `PATH`, firma la procedencia y sube el artefacto. No publica nada.
+- Para probar el `.exe` sin tocar el juego real se monta un juego de prueba en
+  `build/`: copias de los originales de `respaldo/`, `globalgamemanagers.assets` y
+  enlaces duros a los dos `.resS` que se leen. Lo que instala ahí tiene que dar el
+  mismo `.construido.json` que `tools.construir` en el juego real.
 
 ### Erratas del original que el mod no corrige
 

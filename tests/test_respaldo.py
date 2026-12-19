@@ -15,9 +15,12 @@ from tools.respaldo import (
     restore_all,
     save_built,
     sha256,
+    stage,
     steam_build,
     still_patched,
+    swap,
 )
+from tools.rutas import game_paths
 
 ORIGINAL = b"original"
 EXPECTED = hashlib.sha256(ORIGINAL).hexdigest()
@@ -29,6 +32,17 @@ def folders(tmp_path):
     data.mkdir()
     (data / "level1").write_bytes(ORIGINAL)
     return data, backup
+
+
+@pytest.fixture
+def game(tmp_path):
+    """un juego inventado en la carpeta temporal, con un archivo ya respaldado y parcheado."""
+    game = game_paths(tmp_path)
+    game.data.mkdir()
+    (game.data / "level1").write_bytes(ORIGINAL)
+    ensure_backup("level1", EXPECTED, game.data, game.backup)
+    (game.data / "level1").write_bytes(b"parcheado")
+    return game
 
 
 def test_sha256_of_a_file(tmp_path):
@@ -103,12 +117,40 @@ def test_ensure_backup_detects_a_corrupt_backup(folders):
         ensure_backup("level1", EXPECTED, data, backup)
 
 
-def test_restore_all_copies_back_only_what_has_a_backup(folders):
-    data, backup = folders
-    ensure_backup("level1", EXPECTED, data, backup)
-    (data / "level1").write_bytes(b"parcheado")
-    assert restore_all(["level1", "level2"], data, backup) == ["level1"]
-    assert (data / "level1").read_bytes() == ORIGINAL
+def test_swap_replaces_each_file_with_the_staged_one(tmp_path):
+    staging, data = tmp_path / "preparado", tmp_path / "data"
+    for folder, content in ((staging, b"nuevo"), (data, b"viejo")):
+        (folder / "sub").mkdir(parents=True)
+        (folder / "level1").write_bytes(content)
+        (folder / "sub" / "meta.dat").write_bytes(content)
+    swap(["level1", "sub/meta.dat"], staging, data)
+    assert (data / "level1").read_bytes() == (data / "sub" / "meta.dat").read_bytes() == b"nuevo"
+    assert not (staging / "level1").exists()
+
+
+def test_stage_copies_without_touching_the_source(tmp_path):
+    source, staging = tmp_path / "respaldo", tmp_path / "preparado"
+    (source / "sub").mkdir(parents=True)
+    (source / "sub" / "meta.dat").write_bytes(ORIGINAL)
+    stage(["sub/meta.dat"], source, staging)
+    assert (staging / "sub" / "meta.dat").read_bytes() == ORIGINAL
+    assert (source / "sub" / "meta.dat").read_bytes() == ORIGINAL
+
+
+def test_restore_all_copies_back_only_what_has_a_backup(game):
+    assert restore_all({"level1": EXPECTED, "level2": "sin respaldo"}, game) == ["level1"]
+    assert (game.data / "level1").read_bytes() == ORIGINAL
+    assert (game.backup / "level1").read_bytes() == ORIGINAL
+    assert not game.staging.exists()
+
+
+def test_restore_all_touches_nothing_if_a_backup_is_not_the_original(game):
+    (game.data / "level2").write_bytes(b"parcheado")
+    (game.backup / "level2").write_bytes(b"roto")
+    with pytest.raises(ValueError):
+        restore_all({"level1": EXPECTED, "level2": EXPECTED}, game)
+    assert (game.data / "level1").read_bytes() == b"parcheado"
+    assert (game.data / "level2").read_bytes() == b"parcheado"
 
 
 def test_save_built_and_load_built_remember_what_the_mod_wrote(folders, tmp_path):
@@ -152,6 +194,12 @@ def test_backups_keep_the_folder_of_a_file_that_is_not_at_the_root(folders):
     (data / "sub" / "meta.dat").write_bytes(ORIGINAL)
     assert ensure_backup("sub/meta.dat", EXPECTED, data, backup) == backup / "sub" / "meta.dat"
     replace_backups(["sub/meta.dat"], data, backup)
-    (data / "sub" / "meta.dat").write_bytes(b"parcheado")
-    assert restore_all(["sub/meta.dat"], data, backup) == ["sub/meta.dat"]
-    assert (data / "sub" / "meta.dat").read_bytes() == ORIGINAL
+
+
+def test_restore_all_keeps_the_folder_of_a_file_that_is_not_at_the_root(game):
+    (game.data / "sub").mkdir()
+    (game.data / "sub" / "meta.dat").write_bytes(ORIGINAL)
+    ensure_backup("sub/meta.dat", EXPECTED, game.data, game.backup)
+    (game.data / "sub" / "meta.dat").write_bytes(b"parcheado")
+    assert restore_all({"sub/meta.dat": EXPECTED}, game) == ["sub/meta.dat"]
+    assert (game.data / "sub" / "meta.dat").read_bytes() == ORIGINAL

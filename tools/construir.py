@@ -7,7 +7,15 @@ from pathlib import Path
 
 from tools.arreglos import fix_object
 from tools.cadenas import text_id
-from tools.imagenes import FONT_FILE, load_labels, makers_for, paint_file, unpainted
+from tools.imagenes import (
+    FONT_FILE,
+    KINDS,
+    load_labels,
+    makers_for,
+    nothing,
+    paint_file,
+    unpainted,
+)
 from tools.juego import game_running, load_file, object_name, script_classes, text_objects
 from tools.lector import Field, read_fields, replace_texts
 from tools.literales import VISIBLE, patch_literals
@@ -19,8 +27,9 @@ from tools.respaldo import (
     restore_all,
     save_built,
     steam_build,
+    swap,
 )
-from tools.rutas import BACKUP, DATA, METADATA, TRANSLATION
+from tools.rutas import BACKUP, DATA, GAME, METADATA, TRANSLATION, Game
 from tools.traducciones import load_translations, target_file
 
 Translations = dict[str, dict[str, str]]
@@ -60,7 +69,9 @@ def patch_file(
     return file.save() if changed else None
 
 
-def painter(folder: Path, streams: Path = DATA, backup: Path = BACKUP) -> Painter | None:
+def painter(
+    folder: Path, streams: Path = DATA, backup: Path = BACKUP, tick: Callable[[], None] = nothing
+) -> Painter | None:
     """pinta en un archivo los rótulos de imagen de la carpeta; sin rótulos no hay pintor.
 
     los píxeles originales se leen de los .resS del juego, que el mod nunca modifica.
@@ -69,7 +80,7 @@ def painter(folder: Path, streams: Path = DATA, backup: Path = BACKUP) -> Painte
     if not labels:
         return None
     makers = makers_for(labels, backup / FONT_FILE)
-    return lambda file: paint_file(file, labels, makers, streams)
+    return lambda file: paint_file(file, labels, makers, streams, tick)
 
 
 def patch_metadata(
@@ -108,11 +119,41 @@ def build_file(
     return patched is not None
 
 
-def build(folder: Path, out: Path = DATA) -> list[str]:
+def build_steps(folder: Path) -> int:
+    """avisos que da una construcción entera: uno por archivo y otro por imagen pintada."""
+    labels = load_labels(folder)
+    return len(known_hashes()) + sum(len(labels.get(kind, {})) for kind in KINDS)
+
+
+def build(
+    folder: Path, out: Path, game: Game = GAME, tick: Callable[[], None] = nothing
+) -> list[str]:
     """parte siempre de respaldo/; devuelve los archivos que llevan alguna traducción."""
-    translations, classes, paint = load_translations(folder), script_classes(), painter(folder)
-    sources = {name: ensure_backup(name, expected) for name, expected in known_hashes().items()}
-    return [n for n, s in sources.items() if build_file(n, s, translations, classes, out, paint)]
+    translations, classes = load_translations(folder), script_classes(game.data)
+    paint, hashes = painter(folder, game.data, game.backup, tick), known_hashes()
+    sources = {name: ensure_backup(name, hashes[name], game.data, game.backup) for name in hashes}
+    patched = []
+    for name, source in sources.items():
+        if build_file(name, source, translations, classes, out, paint):
+            patched.append(name)
+        tick()
+    return patched
+
+
+def install(folder: Path, game: Game = GAME, tick: Callable[[], None] = nothing) -> list[str]:
+    """construye aparte y sustituye al final: un corte no deja ningún archivo a medio escribir.
+
+    el estado se apunta antes de sustituir, para que un archivo ya cambiado no pase nunca
+    por original.
+    """
+    shutil.rmtree(game.staging, ignore_errors=True)
+    try:
+        patched = build(folder, game.staging, game, tick)
+        save_built(patched, game.staging, game.built)
+        swap(known_hashes(), game.staging, game.data)
+    finally:
+        shutil.rmtree(game.staging, ignore_errors=True)
+    return patched
 
 
 def font_notice(folder: Path, backup: Path = BACKUP) -> str:
@@ -131,8 +172,7 @@ def main(args: list[str]) -> None:
         save_built([])
         return
     folder = Path(args[0]) if args else TRANSLATION
-    patched = build(folder)
-    save_built(patched)
+    patched = install(folder)
     if notice := font_notice(folder):
         print(notice)
     print("archivos con traducciones:", ", ".join(patched) or "ninguno (juego original)")
