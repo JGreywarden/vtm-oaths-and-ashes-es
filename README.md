@@ -1,6 +1,7 @@
 # Vampire: The Masquerade - Oaths & Ashes en español
 
 [![tests](https://github.com/JGreywarden/vtm-oaths-and-ashes-es/actions/workflows/tests.yml/badge.svg)](https://github.com/JGreywarden/vtm-oaths-and-ashes-es/actions/workflows/tests.yml)
+[![versión](https://img.shields.io/github/v/release/JGreywarden/vtm-oaths-and-ashes-es?label=versi%C3%B3n)](https://github.com/JGreywarden/vtm-oaths-and-ashes-es/releases/latest)
 
 Traducción no oficial al español de España de *Vampire: The Masquerade - Oaths & Ashes*,
 que solo está en inglés. Traduce el juego entero, textos e imágenes, y se pone y se quita
