@@ -79,7 +79,7 @@ con texto, solo datos), `lector` (lee un objeto con su esquema y sustituye texto
 partir de la carpeta del juego, sus datos, su respaldo, su estado y su manifiesto de
 Steam; para las herramientas esa carpeta es la del repo). `letras` es la tabla de anchos
 de letra de la fuente del diálogo, solo datos. `instalar` es el instalador para jugadores (lo
-que decide y lo que hace) y `ventana`, la ventana que lo enseña (ver «Notas para la fase 8»). `arreglos` es la lista cerrada de erratas
+que decide y lo que hace) y `ventana`, la ventana que lo enseña (ver «Instalador y publicación»). `arreglos` es la lista cerrada de erratas
 de datos del juego que el mod corrige (un entero que no es texto); `construir` solo
 aplica un arreglo al objeto que lleva alguna traducción. `imagenes` repinta los rótulos
 de las imágenes que llevan texto (ver «Imágenes con texto»).
@@ -578,21 +578,47 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
    *Cierre:* el juego se completa en español.
 7. **Revisión global** (cerrada): coherencia de todo el texto, imágenes con texto incrustado y
    correcciones acumuladas. *Cierre:* ninguna cadena sin traducir ni aviso de validación.
-8. **Publicación**: instalador `.exe`, instrucciones en el README y versión 1.0 en GitHub
+8. **Publicación** (cerrada): instalador `.exe`, instrucciones en el README y versión 1.0 en GitHub
    Releases. *Cierre:* alguien sin Python instala y desinstala el mod.
 
 Peso aproximado del texto: acto 0, 8 %; acto 1, 37 %; acto 2, 35 %; acto 3, 20 %.
 
-**Fase actual: 8, publicación (en curso: plan aprobado el 19-12-2026 y bloques 1 a 5
-de 6 hechos; falta publicar).** La fase 7 se cerró el 19-12-2026: hechos
-los seis bloques de la revisión global y revisado todo por el usuario en el juego. No
-queda ninguna cadena sin traducir ni ningún aviso de validación. Al cerrar una fase, se
-actualiza esta línea.
+**Todas las fases están cerradas.** La fase 8 se cerró el 19-12-2026 con la versión
+1.0.0 publicada en GitHub Releases (`v1.0.0`, para el `buildid` 26779970). El criterio
+de cierre se dio por cumplido, por decisión del usuario, con la prueba que hace GitHub
+(el `.exe` arranca con Python fuera del `PATH`) y con sus propias pruebas del instalador
+sobre el juego. Lo que queda es mantenimiento: una versión nueva cuando el juego reciba
+un parche o haya correcciones (ver «Publicar una versión nueva»).
 
 El registro de cada fase (bloques, dudas aprobadas, correcciones, parches del juego y
-vocabulario de cada bloque) está en `docs/historial.md`.
+vocabulario de cada bloque) y la tabla de versiones publicadas están en
+`docs/historial.md`.
 
-### Notas para la fase 8
+### Publicar una versión nueva
+
+Cada paso que sale del equipo (etiqueta, borrador, publicar) lleva el sí expreso del
+usuario, enseñándole antes qué se publica.
+
+1. Si es por un parche del juego: primero «Tras un parche del juego», hasta dejar
+   `tools.validar` sin errores ni cadenas pendientes.
+2. Subir `VERSION` en `tools/instalar.py` (`1.0.1` para correcciones, `1.1.0` para un
+   parche del juego) y el nombre del archivo en el README; anotar la versión en la
+   tabla de `docs/historial.md`. Commit e integración en `main`.
+3. Etiqueta `v` + `VERSION` sobre ese commit y `git push origin <etiqueta>`: el flujo
+   `instalador` construye el `.exe` y falla si la etiqueta no coincide con `VERSION`.
+4. `gh run download <id> --name OathsAndAshes-ES --dir dist`, comprobar el SHA-256
+   contra el registro del flujo y `gh attestation verify`. El usuario lo prueba sobre
+   el juego (quitar e instalar) y después `.construido.json` tiene que salir idéntico
+   al de `tools.construir`.
+5. El usuario sube el `.exe` a VirusTotal (pesa más de los 10 MB que pueden subir los
+   navegadores de Claude). El análisis queda en
+   `https://www.virustotal.com/gui/file/<sha-256>`.
+6. Borrador con `gh release create <etiqueta> <exe> --draft --verify-tag`, con las
+   notas de la versión anterior como plantilla (qué trae, instalar, limitaciones,
+   comprobar la descarga). Publicar con `gh release edit <etiqueta> --draft=false
+   --latest` y comprobar la descarga pública y su huella.
+
+### Instalador y publicación
 
 - El instalador ejecuta lo mismo que `tools.construir`, así que necesita el juego
   instalado: los píxeles de las imágenes se leen de sus `.resS`.
@@ -602,9 +628,14 @@ vocabulario de cada bloque) está en `docs/historial.md`.
   bien (revisado por el usuario el 19-12-2026).
 - El README está rehecho para jugadores (19-12-2026): qué traduce, requisitos,
   instalar, quitar, qué pasa tras un parche, el aviso de Windows, problemas,
-  limitaciones, Linux, colaborar, créditos y licencia. Enlaza a GitHub Releases, que
-  no tendrá nada hasta el bloque 6, y lleva una captura de la ventana
-  (`docs/instalador.png`, con una carpeta de Steam de ejemplo).
+  limitaciones, Linux, colaborar, créditos y licencia. Enlaza a GitHub Releases y
+  lleva una captura de la ventana (`docs/instalador.png`, con una carpeta de Steam de
+  ejemplo).
+- Antivirus: el `.exe` de la 1.0.0 lo marcan en VirusTotal 3 de 69 motores, los tres
+  por heurística genérica (DeepInstinct, SecureAge y SentinelOne); Microsoft Defender
+  no. El usuario decidió publicar así y explicarlo en las notas. Si algún día hace
+  falta bajarlo: datos de versión e icono en el `.exe`, repartirlo como carpeta en
+  `.zip` o firmarlo.
 
 Plan aprobado por el usuario el 19-12-2026 (el detalle, en `docs/historial.md`):
 

@@ -936,3 +936,25 @@ Plan aprobado el 19-12-2026, con las once dudas resueltas como se recomendaba.
   artefacto `OathsAndAshes-ES` de 24,4 MB). No se ha creado ninguna etiqueta ni versión.
 - El usuario decidió el 19-12-2026 que para la prueba sin Python basta con la de
   GitHub. El bloque 5 se da por hecho con el README; queda el bloque 6, publicar.
+- **Bloque 6, en curso** (19-12-2026). Etiqueta `v1.0.0` sobre `b8eba13`; su flujo
+  construyó `OathsAndAshes-ES-1.0.0.exe` (24,8 MB, SHA-256 `4858dad2…a4f82c`), con la
+  procedencia firmada y verificada con `gh attestation verify`. El usuario lo subió a
+  VirusTotal (los navegadores de Claude no suben más de 10 MB): lo marcan 3 de 69
+  motores (DeepInstinct, SecureAge y SentinelOne, los tres por heurística genérica) y
+  no lo marcan Microsoft, Kaspersky, BitDefender ni ESET. El usuario decidió publicar
+  así, explicándolo en las notas, sin firma ni cambios en el empaquetado. Creado el
+  borrador de la versión en GitHub con el `.exe` y las notas.
+- **Versión 1.0.0 publicada** el 19-12-2026 a las 18:17 UTC, con el sí expreso del
+  usuario: <https://github.com/JGreywarden/vtm-oaths-and-ashes-es/releases/tag/v1.0.0>.
+  Descargado el archivo público sin sesión: mismo SHA-256 que el del flujo y el de
+  VirusTotal. El usuario no llegó a quitar e instalar con ese `.exe` exacto (lo abrió;
+  el estado del juego era de antes de descargarlo) y decidió publicar igualmente: había
+  probado el mismo código en el `.exe` construido en su equipo, que dejó los archivos
+  idénticos a los de `tools.construir`.
+- **Fase 8 cerrada** el 19-12-2026. Con ella están cerradas todas las fases.
+
+## Versiones publicadas
+
+| Versión | Fecha | Juego (`buildid`) | SHA-256 del `.exe` | Notas |
+| --- | --- | --- | --- | --- |
+| 1.0.0 | 19-12-2026 | 26779970 | `4858dad25f4eddd333067ea065be819de3d95d01b274685b45a9960ab6a4f82c` | Primera versión completa. VirusTotal: 3 de 69. |
