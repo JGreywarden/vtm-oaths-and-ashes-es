@@ -848,3 +848,84 @@ Plan aprobado el 19-12-2026.
   escenas bloquean y desbloquean una ficha del diario), `fichas.py`, `candidatos.py`
   y `formas.py <término>…` (filas candidatas del glosario y cómo se tradujo cada
   aparición).
+
+## Registro de la fase 8
+
+Plan aprobado el 19-12-2026, con las once dudas resueltas como se recomendaba.
+
+- Punto de partida comprobado: `buildid` 26779970 instalado, igual que el del respaldo;
+  `main` limpio y al día; la CI del commit de la fase 7 pasó (los primeros tests de
+  imágenes en Linux, sin el juego ni las fuentes de Windows).
+- Seis bloques: 1) rutas y construcción segura; 2) el instalador en Python; 3)
+  empaquetado; 4) GitHub Actions y licencias; 5) documentación; 6) publicación y cierre.
+- Decisiones: instalador de consola con menú, en un solo `.exe` sin UPX; PyInstaller
+  6.22.3 en `requirements-build.txt`; respaldo y estado en la carpeta del juego con los
+  nombres de siempre; `tools.construir` usa el mismo camino seguro que el instalador;
+  MIT para el código y CC BY-NC-SA 4.0 para la traducción; aviso legal con «sus
+  respectivos titulares»; versión `1.0.0` y archivo `OathsAndAshes-ES-1.0.0.exe`; el
+  `.exe` publicado lo construye GitHub Actions; sin firma de código; Linux y Steam Deck,
+  «sin probar».
+- Hallazgos del inventario: UnityPy arrastra `fmod.dll` (propietario; se excluye del
+  `.exe`); el repo no tenía `LICENSE`; el Windows del usuario es Home y no tiene Windows
+  Sandbox, así que la prueba sin Python necesita otro equipo u otra persona.
+- **Bloque 1 hecho** el 19-12-2026. `tools/rutas.py` saca de la carpeta del juego todo
+  lo que depende de ella (`game_paths`); `build` recibe el juego y ya no escribe en él;
+  `install` construye en `.construyendo/`, apunta el estado y sustituye al final con
+  `os.replace`; `restore_all` comprueba el hash de cada respaldo antes de tocar nada y
+  repone del mismo modo. 11 tests nuevos (261 en total). Comprobado sobre el juego real:
+  la construcción nueva tarda 57 s y deja los 18 archivos con los mismos hashes que la
+  anterior (`.construido.json` idéntico byte a byte).
+- Límite conocido del camino seguro: si una reconstrucción se corta justo durante la
+  sustitución (unos milisegundos), los archivos aún sin sustituir son los de la
+  construcción anterior y ya no constan en `.construido.json`. Volver a construir o
+  restaurar lo arregla, porque los dos parten del respaldo verificado.
+- **Bloque 2 hecho** el 19-12-2026: `tools/instalar.py` con 37 tests (298 en total).
+  Busca el juego en su propia carpeta, en las bibliotecas de Steam (registro,
+  `libraryfolders.vdf` y manifiesto) y, si no, lo pide; comprueba juego abierto,
+  versión, permisos y espacio; instala con respaldo verificado y quita comprobando que
+  el juego queda como el original. En el equipo del usuario encuentra el juego por las
+  dos vías y da el estado «instalada»; instalar y quitar sobre el juego real quedan
+  para la prueba del usuario.
+- Respuestas del usuario el 19-12-2026: en los créditos figura como JGreywarden; el
+  `.exe` se sube a VirusTotal antes de publicar.
+- **Bloque 3 hecho** el 19-12-2026. PyInstaller 6.22.3 en `requirements-build.txt`;
+  `tools/instalador.spec` da `dist/OathsAndAshes-ES-1.0.0.exe`, de 21,6 MB, en unos 35 s.
+  La primera construcción no arrancaba: UnityPy importa `fmod_toolkit`, que carga
+  `fmod.dll` nada más importarse, y la DLL (propietaria) no va dentro. Lo cazó la
+  autocomprobación (`--comprobar`); se resuelve con `tools/sin_fmod.py`, que pone un
+  módulo vacío en su lugar al arrancar el `.exe`. 302 tests en total.
+- Pruebas del `.exe` (19-12-2026), sin tocar el juego real: en un juego de prueba
+  montado en `build/` instaló en 78 s y dejó un `.construido.json` idéntico byte a byte
+  al de `tools.construir` (los 18 archivos, iguales que los del juego real), con el
+  respaldo creado y verificado; quitar tardó 4 s y dejó los 18 originales. Se negó con
+  el mensaje correcto ante un archivo ajeno sin respaldo y ante otra versión del juego.
+  La autocomprobación pasa sin Python en el `PATH` y arranca en unos 4 s.
+- El usuario pidió el 19-12-2026 que el instalador lleve dentro todo lo que necesite de
+  Python para funcionar en cualquier PC: es lo que hace el `.exe`.
+- **Cambio a ventana** (19-12-2026). El usuario probó el `.exe` de consola sobre su
+  juego (quitar y aplicar, sin incidencias; el estado quedó idéntico al de
+  `tools.construir`) y pidió una interfaz con barra de progreso en vez de la terminal.
+  El menú de consola se quita entero: `tools/ventana.py` (tkinter) enseña carpeta,
+  estado, barra y mensaje, lanza cada acción en otro hilo y no se deja cerrar mientras
+  trabaja. La construcción avisa de su avance (`tick` en `paint_file`, `build` e
+  `install`): 96 pasos al instalar. El `.exe` pasa a 24,7 MB y ya no abre consola.
+  316 tests. Probado con la ventana real y la construcción real en el juego de prueba:
+  50 s, 96 pasos de 96, los 18 archivos idénticos a los del juego real, y quitar deja
+  los 18 originales; el `.exe` nuevo abre su ventana, se cierra bien y pasa la
+  autocomprobación sin Python en el `PATH`.
+- El usuario preguntó si el instalador busca el juego solo: lo hace desde el bloque 2
+  (su propia carpeta y después las bibliotecas de Steam).
+- El usuario probó la ventana sobre su juego el 19-12-2026 (quitar, instalar, cerrar a
+  mitad y juego abierto) y la dio por buena.
+- **Bloque 4 hecho** el 19-12-2026. `LICENSE` (MIT, a nombre de JGreywarden) y
+  `docs/aviso-legal.md` (aviso legal, CC BY-NC-SA 4.0 para la traducción y tabla de lo
+  que lleva el instalador). `tools/licencias.py` genera `LICENCIAS.txt` al construir
+  (150 KB: el aviso, la MIT, la OFL de Caveat, la licencia de Python y las de las 11
+  librerías que van dentro) y la ventana gana el botón «Licencias», que lo abre.
+  `.github/workflows/instalador.yml` construye el `.exe` como artefacto, con la
+  autocomprobación sin Python (el paso está probado en local) y la procedencia
+  firmada; queda por ver en GitHub, que exige subirlo. El `.exe` pesa 24,8 MB.
+- README rehecho el 19-12-2026, a petición del usuario, antes del bloque 5: pensado
+  para jugadores, con las instrucciones de instalar y quitar, el aviso de Windows, la
+  tabla de problemas y las limitaciones conocidas, y una captura de la ventana. Con
+  la captura delante se dio margen al botón «Elegir carpeta…», que quedaba justo.

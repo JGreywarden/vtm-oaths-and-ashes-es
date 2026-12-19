@@ -1,11 +1,16 @@
 import json
+import os
 from types import SimpleNamespace
 
+import pytest
 from conftest import make_metadata
 
+from tools import construir
 from tools.cadenas import text_id
 from tools.construir import (
+    build_steps,
     font_notice,
+    install,
     painter,
     patch_metadata,
     patch_object,
@@ -15,7 +20,8 @@ from tools.construir import (
 from tools.esquemas import SCHEMAS
 from tools.lector import Field, read_fields
 from tools.literales import read_literals
-from tools.rutas import METADATA
+from tools.respaldo import load_built, sha256
+from tools.rutas import METADATA, game_paths
 
 SCHEMA = SCHEMAS["DialogueTreeSO"]
 TRANSLATIONS = {
@@ -97,3 +103,80 @@ def test_font_notice_names_the_labels_left_without_font(tmp_path):
     assert font_notice(tmp_path, tmp_path) == ""
     folder = image_labels(tmp_path / "t", {"mandos": {"mando": ["A"] * 8}})
     assert font_notice(folder, tmp_path) == "sin fuente para pintar: mandos"
+
+
+@pytest.fixture
+def game(tmp_path, monkeypatch):
+    """un juego inventado con dos archivos; construir se sustituye por dejar «es» en los dos."""
+    game = game_paths(tmp_path)
+    game.data.mkdir()
+    for name in ("level1", "level2"):
+        (game.data / name).write_bytes(b"en")
+
+    def fake_build(_folder, out, _game, tick):
+        out.mkdir()
+        for name in ("level1", "level2"):
+            (out / name).write_bytes(b"es")
+            tick()
+        return ["level1"]
+
+    monkeypatch.setattr(construir, "build", fake_build)
+    monkeypatch.setattr(construir, "known_hashes", lambda: {"level1": "", "level2": ""})
+    return game
+
+
+def test_install_replaces_the_game_files_with_what_was_built_apart(game):
+    assert install(game.data, game) == ["level1"]
+    assert (game.data / "level1").read_bytes() == (game.data / "level2").read_bytes() == b"es"
+    assert load_built(game.built) == {"level1": sha256(game.data / "level1")}
+    assert not game.staging.exists()
+
+
+def test_install_touches_nothing_if_the_build_fails(game, monkeypatch):
+    def broken_build(_folder, out, _game, _tick):
+        out.mkdir()
+        (out / "level1").write_bytes(b"a medias")
+        raise ValueError("no es el original")
+
+    monkeypatch.setattr(construir, "build", broken_build)
+    with pytest.raises(ValueError):
+        install(game.data, game)
+    assert (game.data / "level1").read_bytes() == b"en"
+    assert load_built(game.built) == {}
+    assert not game.staging.exists()
+
+
+def test_install_cut_halfway_leaves_whole_files_and_the_state_written(game, monkeypatch):
+    replace = os.replace
+
+    def cut_at_the_second(source, target):
+        if target.name == "level2":
+            raise OSError("corte")
+        replace(source, target)
+
+    monkeypatch.setattr(os, "replace", cut_at_the_second)
+    with pytest.raises(OSError):
+        install(game.data, game)
+    assert (game.data / "level1").read_bytes() == b"es"
+    assert (game.data / "level2").read_bytes() == b"en"
+    assert load_built(game.built) == {"level1": sha256(game.data / "level1")}
+
+
+def test_install_discards_what_an_interrupted_build_left_behind(game):
+    game.staging.mkdir()
+    (game.staging / "resto").write_bytes(b"de un corte anterior")
+    install(game.data, game)
+    assert not game.staging.exists()
+
+
+def test_install_passes_on_the_progress_of_the_build(game):
+    ticks = []
+    install(game.data, game, lambda: ticks.append(1))
+    assert len(ticks) == 2
+
+
+def test_build_steps_counts_files_and_labelled_images(tmp_path, monkeypatch):
+    monkeypatch.setattr(construir, "known_hashes", lambda: {"level1": "", "level2": ""})
+    assert build_steps(tmp_path) == 2
+    labels = {"polaroids": {"a": "A", "b": "B"}, "mandos": {"mando": ["A"] * 8}}
+    assert build_steps(image_labels(tmp_path / "t", labels)) == 5

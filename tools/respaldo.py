@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from tools.juego import game_running, load_file, script_classes, text_objects
 from tools.lector import read_fields
-from tools.rutas import BACKUP, BUILT, DATA, HASHES, MANIFEST, METADATA
+from tools.rutas import BACKUP, BUILT, DATA, GAME, HASHES, MANIFEST, METADATA, Game
 
 
 def sha256(path: Path) -> str:
@@ -61,11 +62,29 @@ def ensure_backup(name: str, expected: str, data: Path = DATA, backup: Path = BA
     return target
 
 
-def restore_all(names: Iterable[str], data: Path = DATA, backup: Path = BACKUP) -> list[str]:
-    """devuelve al juego los originales que tengan respaldo."""
-    restored = [name for name in names if (backup / name).exists()]
+def swap(names: Iterable[str], staging: Path, data: Path) -> None:
+    """cada archivo pasa de golpe a ser el preparado: en un mismo disco, sustituir es atómico."""
+    for name in names:
+        os.replace(staging / name, data / name)
+
+
+def stage(names: Iterable[str], source: Path, staging: Path) -> None:
+    """copia aparte lo que se va a escribir: una copia cortada nunca es un archivo del juego."""
+    for name in names:
+        (staging / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, staging / name)
+
+
+def restore_all(hashes: dict[str, str], game: Game = GAME) -> list[str]:
+    """devuelve al juego los originales que tengan respaldo, comprobados antes de tocar nada."""
+    restored = [name for name in hashes if (game.backup / name).exists()]
     for name in restored:
-        shutil.copyfile(backup / name, data / name)
+        check_original(game.backup / name, hashes[name])
+    try:
+        stage(restored, game.backup, game.staging)
+        swap(restored, game.staging, game.data)
+    finally:
+        shutil.rmtree(game.staging, ignore_errors=True)
     return restored
 
 

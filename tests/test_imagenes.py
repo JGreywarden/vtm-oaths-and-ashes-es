@@ -402,6 +402,16 @@ def test_paint_file_saves_the_textures_it_changes(tmp_path):
     assert not paint_file(file, labels, {}, tmp_path)
 
 
+def test_paint_file_reports_each_image_it_paints(tmp_path):
+    file = fake_file(
+        FakeObject("Texture2D", "Foto", FakeTexture("Foto", paper(), data=b"x")),
+        FakeObject("Texture2D", "Otra", FakeTexture("Otra", paper(), data=b"x")),
+    )
+    labels, ticks = {"polaroids": {"Foto": "Ana"}}, []
+    paint_file(file, labels, {"polaroids": HAND}, tmp_path, lambda: ticks.append("Foto"))
+    assert ticks == ["Foto"]
+
+
 def test_makers_for_skips_a_kind_without_font(tmp_path):
     labels = {"polaroids": {"Foto": "Ana"}, "mandos": {"mando": ["A"] * 8}}
     assert makers_for(labels, tmp_path / "no.assets", ()) == {}

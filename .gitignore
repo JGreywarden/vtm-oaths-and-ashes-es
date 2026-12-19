@@ -11,6 +11,7 @@
 !/CLAUDE.md
 !/LICENSE
 !/requirements.txt
+!/requirements-build.txt
 !/pyproject.toml
 
 # Carpetas del proyecto (añadir aquí las nuevas)

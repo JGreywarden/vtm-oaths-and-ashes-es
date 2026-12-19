@@ -370,8 +370,17 @@ def painted(image: Image.Image, name: str, labels: dict, makers: Makers) -> Imag
     return None
 
 
-def paint_file(file, labels: dict, makers: Makers, streams: Path) -> bool:
-    """pinta los rótulos de las texturas de un archivo; dice si ha cambiado alguna."""
+def nothing() -> None:
+    """el aviso de avance cuando nadie lo mira."""
+
+
+def paint_file(
+    file, labels: dict, makers: Makers, streams: Path, tick: Callable[[], None] = nothing
+) -> bool:
+    """pinta los rótulos de las texturas de un archivo; dice si ha cambiado alguna.
+
+    avisa tras cada imagen pintada: es lo que más tarda de toda la construcción.
+    """
     wanted = set(labels.get("polaroids", {})) | set(labels.get("mandos", {}))
     changed = False
     for obj in file.objects.values():
@@ -383,6 +392,7 @@ def paint_file(file, labels: dict, makers: Makers, streams: Path) -> bool:
             texture.image = image
             texture.save()
             changed = True
+            tick()
     return changed
 
 
