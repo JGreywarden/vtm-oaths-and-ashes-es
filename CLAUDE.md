@@ -583,8 +583,8 @@ juego y el bloque de revisión natural es la «parte» (`P{n}`) de cada acto.
 
 Peso aproximado del texto: acto 0, 8 %; acto 1, 37 %; acto 2, 35 %; acto 3, 20 %.
 
-**Fase actual: 8, publicación (en curso: plan aprobado el 19-12-2026 y bloques 1 a 4
-de 6 hechos).** La fase 7 se cerró el 19-12-2026: hechos
+**Fase actual: 8, publicación (en curso: plan aprobado el 19-12-2026 y bloques 1 a 5
+de 6 hechos; falta publicar).** La fase 7 se cerró el 19-12-2026: hechos
 los seis bloques de la revisión global y revisado todo por el usuario en el juego. No
 queda ninguna cadena sin traducir ni ningún aviso de validación. Al cerrar una fase, se
 actualiza esta línea.
@@ -631,8 +631,15 @@ Plan aprobado por el usuario el 19-12-2026 (el detalle, en `docs/historial.md`):
 - Versión `1.0.0`, etiqueta `v1.0.0`, archivo `OathsAndAshes-ES-1.0.0.exe`. Linux y
   Steam Deck se documentan como «sin probar».
 - Créditos: el usuario figura como JGreywarden. El `.exe` se sube a VirusTotal antes de
-  publicar (aprobado el 19-12-2026). Por decidir en el bloque 6: quién hace la prueba
-  en un equipo sin Python.
+  publicar (aprobado el 19-12-2026).
+- Prueba sin Python: el usuario decidió el 19-12-2026 que basta con la de GitHub (el
+  flujo ejecuta el `.exe` con Python fuera del `PATH`), más su propia prueba del `.exe`
+  sobre el juego. El criterio de cierre de la fase se cumple así.
+- Bloque 5: el README rehecho cubre toda la documentación para jugadores; no hay un
+  `docs/instalacion.md` aparte.
+- Bloque 6, por este orden y cada paso con el sí expreso del usuario: etiqueta `v1.0.0`
+  (su flujo construye el `.exe` que se publica), prueba del usuario sobre el juego,
+  VirusTotal, borrador de la versión con las notas enseñadas antes, y publicar.
 
 El instalador (`tools/instalar.py` y `tools/ventana.py`):
 

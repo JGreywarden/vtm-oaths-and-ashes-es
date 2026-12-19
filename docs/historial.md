@@ -929,3 +929,10 @@ Plan aprobado el 19-12-2026, con las once dudas resueltas como se recomendaba.
   para jugadores, con las instrucciones de instalar y quitar, el aviso de Windows, la
   tabla de problemas y las limitaciones conocidas, y una captura de la ventana. Con
   la captura delante se dio margen al botón «Elegir carpeta…», que quedaba justo.
+- Bloques 1 a 4 integrados en `main` el 19-12-2026 (PR #10). En GitHub: los tests pasan
+  en Linux (293, con 41 saltados: los del juego y los de la ventana, que no tiene
+  pantalla) y el flujo `instalador` pasa entero en Windows (304 tests, con las ventanas
+  incluidas; autocomprobación del `.exe` sin Python correcta; procedencia firmada;
+  artefacto `OathsAndAshes-ES` de 24,4 MB). No se ha creado ninguna etiqueta ni versión.
+- El usuario decidió el 19-12-2026 que para la prueba sin Python basta con la de
+  GitHub. El bloque 5 se da por hecho con el README; queda el bloque 6, publicar.
