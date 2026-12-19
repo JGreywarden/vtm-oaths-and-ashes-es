@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tools.arreglos import fix_object
 from tools.cadenas import text_id
+from tools.imagenes import FONT_FILE, load_labels, makers_for, paint_file, unpainted
 from tools.juego import game_running, load_file, object_name, script_classes, text_objects
 from tools.lector import Field, read_fields, replace_texts
 from tools.literales import VISIBLE, patch_literals
@@ -19,10 +20,11 @@ from tools.respaldo import (
     save_built,
     steam_build,
 )
-from tools.rutas import DATA, METADATA, TRANSLATION
+from tools.rutas import BACKUP, DATA, METADATA, TRANSLATION
 from tools.traducciones import load_translations, target_file
 
 Translations = dict[str, dict[str, str]]
+Painter = Callable[[object], bool]
 
 
 def translator(translations: Translations, name: str) -> Callable[[Field], str | None]:
@@ -43,15 +45,31 @@ def patch_object(schema: tuple, raw: bytes, translations: Translations) -> bytes
     return raw if patched == fixed else patched
 
 
-def patch_file(source: Path, translations: Translations, classes: dict[int, str]) -> bytes | None:
-    """el archivo parcheado, o none si ninguna traducción lo toca."""
+def patch_file(
+    source: Path, translations: Translations, classes: dict[int, str], paint: Painter | None = None
+) -> bytes | None:
+    """el archivo parcheado, o none si ninguna traducción ni ningún rótulo lo toca."""
     file, changed = load_file(source), False
     for obj, schema, raw in text_objects(file, classes):
         patched = patch_object(schema, raw, translations)
         if patched != raw:
             obj.set_raw_data(patched)
             changed = True
+    if paint and paint(file):
+        changed = True
     return file.save() if changed else None
+
+
+def painter(folder: Path, streams: Path = DATA, backup: Path = BACKUP) -> Painter | None:
+    """pinta en un archivo los rótulos de imagen de la carpeta; sin rótulos no hay pintor.
+
+    los píxeles originales se leen de los .resS del juego, que el mod nunca modifica.
+    """
+    labels = load_labels(folder)
+    if not labels:
+        return None
+    makers = makers_for(labels, backup / FONT_FILE)
+    return lambda file: paint_file(file, labels, makers, streams)
 
 
 def patch_metadata(
@@ -63,18 +81,25 @@ def patch_metadata(
     return None if patched is data else patched
 
 
-def patch_source(source: Path, translations: Translations, classes: dict) -> bytes | None:
+def patch_source(
+    source: Path, translations: Translations, classes: dict, paint: Painter | None = None
+) -> bytes | None:
     """el metadato no es un archivo de unity: se parchea con su propio formato."""
     if source.name == Path(METADATA).name:
         return patch_metadata(source.read_bytes(), translations)
-    return patch_file(source, translations, classes)
+    return patch_file(source, translations, classes, paint)
 
 
 def build_file(
-    name: str, source: Path, translations: Translations, classes: dict, out: Path
+    name: str,
+    source: Path,
+    translations: Translations,
+    classes: dict,
+    out: Path,
+    paint: Painter | None = None,
 ) -> bool:
     """un archivo sin cambios se copia tal cual: así queda idéntico al original."""
-    patched = patch_source(source, translations, classes)
+    patched = patch_source(source, translations, classes, paint)
     (out / name).parent.mkdir(parents=True, exist_ok=True)
     if patched is None:
         shutil.copyfile(source, out / name)
@@ -85,9 +110,16 @@ def build_file(
 
 def build(folder: Path, out: Path = DATA) -> list[str]:
     """parte siempre de respaldo/; devuelve los archivos que llevan alguna traducción."""
-    translations, classes = load_translations(folder), script_classes()
+    translations, classes, paint = load_translations(folder), script_classes(), painter(folder)
     sources = {name: ensure_backup(name, expected) for name, expected in known_hashes().items()}
-    return [n for n, s in sources.items() if build_file(n, s, translations, classes, out)]
+    return [n for n, s in sources.items() if build_file(n, s, translations, classes, out, paint)]
+
+
+def font_notice(folder: Path, backup: Path = BACKUP) -> str:
+    """aviso de los rótulos de imagen que no se pintan porque falta su fuente."""
+    labels = load_labels(folder)
+    missing = unpainted(labels, makers_for(labels, backup / FONT_FILE))
+    return f"sin fuente para pintar: {', '.join(missing)}" if missing else ""
 
 
 def main(args: list[str]) -> None:
@@ -98,8 +130,11 @@ def main(args: list[str]) -> None:
         print("restaurados:", ", ".join(restore_all(known_hashes())))
         save_built([])
         return
-    patched = build(Path(args[0]) if args else TRANSLATION)
+    folder = Path(args[0]) if args else TRANSLATION
+    patched = build(folder)
     save_built(patched)
+    if notice := font_notice(folder):
+        print(notice)
     print("archivos con traducciones:", ", ".join(patched) or "ninguno (juego original)")
 
 

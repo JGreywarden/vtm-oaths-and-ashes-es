@@ -11,6 +11,7 @@ from tools.cadenas import text_id
 from tools.construir import build, build_file, patch_file
 from tools.esquemas import SCHEMAS
 from tools.extraer import extract, file_rows, source_rows
+from tools.imagenes import LABELS, SLOTS, pixels
 from tools.juego import load_file, object_class, object_name, script_classes, text_objects
 from tools.lector import read_fields
 from tools.literales import VISIBLE, patch_literals, read_literals, visible_texts
@@ -127,6 +128,34 @@ def test_build_file_copies_an_untranslated_file_as_is(classes, tmp_path):
     source = BACKUP / "sharedassets1.assets"
     assert build_file("sharedassets1.assets", source, {}, classes, tmp_path) is False
     assert sha256(tmp_path / "sharedassets1.assets") == known_hashes()["sharedassets1.assets"]
+
+
+def test_patch_file_saves_a_file_whose_only_change_is_an_image(classes):
+    source = BACKUP / "level8"
+    assert patch_file(source, {}, classes, lambda file: False) is None
+    assert patch_file(source, {}, classes, lambda file: True) is not None
+
+
+def named_texture(path, name):
+    objects = load_file(path).objects.values()
+    return next(o for o in objects if o.type.name == "Texture2D" and o.peek_name() == name)
+
+
+def test_build_paints_an_image_label_inside_its_file(tmp_path):
+    """el rótulo va dentro del .assets: la textura deja de leerse del .resS."""
+    folder, out, name = tmp_path / "traduccion", tmp_path / "juego", "xbox_controller_callout"
+    folder.mkdir()
+    out.mkdir()
+    labels = {"mandos": {name: ["UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO"]}}
+    (folder / LABELS).write_text(json.dumps(labels), encoding="utf-8")
+    assert build(folder, out) == ["sharedassets1.assets"]
+    before = pixels(named_texture(BACKUP / "sharedassets1.assets", name).read(), DATA)
+    texture = named_texture(out / "sharedassets1.assets", name).read()
+    assert texture.m_StreamData.path == "" and texture.image.size == before.size
+    zone, middle = SLOTS[0][1], (400, 100, 1000, 500)
+    after = texture.image.convert("RGBA")
+    assert after.crop(zone).tobytes() != before.crop(zone).tobytes()
+    assert after.crop(middle).getbbox() == before.crop(middle).getbbox()
 
 
 def test_build_without_translations_leaves_the_original_game(tmp_path):

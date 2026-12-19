@@ -4,24 +4,24 @@ Mod no oficial de traducción al español del videojuego *Vampire: The Masquerad
 
 ## Estado
 
-Las herramientas para extraer el texto del juego, aplicar la traducción y validarla están
-hechas. Ya está traducido y revisado jugando:
+El juego está traducido entero y revisado jugando:
 
-- el acto 0 entero, con el prólogo;
-- el acto 1 entero, con sus misiones de juego político;
+- la historia completa: los cuatro actos, con el prólogo, los cinco finales y las
+  misiones de juego político;
 - toda la interfaz: menús, opciones, tutoriales, diario con sus fichas de personaje,
   misiones, laboratorio de alquimia y mapa de influencia;
-- las escenas de alimentación de los dos protagonistas.
+- las escenas de alimentación de los dos protagonistas;
+- las imágenes que llevan texto: los pies de las fotos del diario y los esquemas del mando.
 
-Los actos 2 y 3 y los finales siguen en inglés y todavía no hay una versión instalable.
-Traducción hecha sobre la versión del juego del 17 de noviembre de 2026.
+Todavía no hay una versión instalable: de momento el mod se aplica con las herramientas
+de este repositorio. Traducción hecha sobre la versión del juego del 28 de noviembre de 2026.
 
 ## Estructura del repositorio
 
 - `traduccion/` — glosario y textos traducidos (`escenas/` e `interfaz/`).
 - `tools/` — herramientas en Python para extraer, construir y validar.
 - `tests/` — tests de las herramientas y de los datos de la traducción.
-- `docs/` — documentación para jugadores.
+- `docs/` — documentación para jugadores e historial del proyecto.
 
 ## Para quien quiera colaborar
 

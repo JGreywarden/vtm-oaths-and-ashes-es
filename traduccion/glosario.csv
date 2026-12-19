@@ -161,7 +161,7 @@ Night Market,Mercado Nocturno,juego,aprobado,
 Living Archive,Archivo Viviente,juego,aprobado,personaje al servicio de Lucinde
 Crow,Cuervo,juego,aprobado,apodo de un Nosferatu; se traduce por ser apodo y no nombre
 Crowlings,Corvatos,juego,aprobado,red de espías de Cuervo
-Crow's Nest,Nido del Cuervo,juego,aprobado,guarida de Cuervo; derivado de Crow → Cuervo
+Crow’s Nest,Nido del Cuervo,juego,aprobado,guarida de Cuervo; derivado de Crow → Cuervo
 Concierge,Conserje,juego,aprobado,personaje del hotel Reinegger
 Ashe,Ceniza,juego,aprobado,droga cocinada con cenizas de Vástago; el ingrediente va en plural y minúscula (cenizas)
 Affiliation,Afiliación,juego,aprobado,campo de las fichas de personaje
@@ -299,3 +299,35 @@ Red Silk,Seda Roja,juego,aprobado,"mote que Lenz pone a Tamamo en el Reinegger (
 Blue Glasses,Gafas Azules,juego,aprobado,"mote que Lenz pone a Doctor Morgan en el Reinegger (DTA3-P2-2); sin marcas de género"
 Night Clan,Clan de la Noche,clanes,oficial,"sobrenombre Lasombra; atestiguado en los manuales. DTA3-P4-1"
 the Shadows,las Sombras,clanes,aprobado,"los Lasombra en la narración de Lenz (DTA3-P4-1: «the Lasombra, the Shadows»); como mote no está en los manuales"
+the Wall,el Muro,lugares,aprobado,"el Muro de Berlín; en uso desde la fase 4; fila añadida en la revisión global"
+the Manor,la Mansión,lugares,aprobado,"forma corta de la Mansión Ldescu; en uso desde la fase 4; fila añadida en la revisión global"
+Museum Island,Isla de los Museos,lugares,aprobado,"en uso desde la fase 3; fila añadida en la revisión global"
+Brandenburg Gate,Puerta de Brandeburgo,lugares,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+West Berlin,Berlín Oeste,lugares,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+East Berlin,Berlín Este,lugares,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Reinegger Hotel,Hotel Reinegger,lugares,aprobado,"en uso desde la fase 3; fila añadida en la revisión global"
+the Reinegger,el Reinegger,lugares,aprobado,"forma corta del hotel; en uso desde la fase 4; fila añadida en la revisión global"
+the Spree,el Spree,lugares,aprobado,"el río va en masculino; en uso desde la fase 3; fila añadida en la revisión global"
+Pergamon,Pérgamo,lugares,aprobado,"el museo: «el Pérgamo» y «Museo de Pérgamo»; en uso desde la fase 6; fila añadida en la revisión global"
+Limousin,Lemosín,lugares,aprobado,"en uso desde la fase 6; fila añadida en la revisión global"
+Kotti,Kotti,lugares,aprobado,"apodo de Kottbusser Tor; no se traduce"
+Salle d’Horloge,Salle de l’Horloge,lugares,aprobado,"el original lo escribe de dos maneras; lleva la forma del prólogo"
+Black Rose Base,Base de la Rosa Negra,lugares,aprobado,"en uso desde la fase 3; fila añadida en la revisión global"
+Sig’s Pawnshop,Casa de empeños de Sig,lugares,aprobado,"en uso desde la fase 3; fila añadida en la revisión global"
+Madame Kiez’s Brothel,Burdel de Madame Kiez,lugares,aprobado,"en uso desde la fase 3; fila añadida en la revisión global"
+Second World War,Segunda Guerra Mundial,historia,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Great War,Gran Guerra,historia,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Cold War,Guerra Fría,historia,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Major Arcana,Arcanos Mayores,tarot,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Hermit,Ermitaño,tarot,aprobado,"El Ermitaño; en uso desde la fase 4; fila añadida en la revisión global"
+Lovers,Enamorados,tarot,aprobado,"Los Enamorados; en uso desde la fase 4; fila añadida en la revisión global"
+Empress,Emperatriz,tarot,aprobado,"La Emperatriz; en uso desde la fase 4; fila añadida en la revisión global"
+Chariot,Carro,tarot,aprobado,"El Carro; en uso desde la fase 4; fila añadida en la revisión global"
+King of Swords,Rey de Espadas,tarot,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+King of Wands,Rey de Bastos,tarot,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Two of Pentacles,Dos de Oros,tarot,aprobado,"en uso desde la fase 4; fila añadida en la revisión global"
+Keeper,Guardián / Guardiana,cargos,aprobado,"forma corta de Guardiana del Elíseo, dicho de Alice; en uso desde la fase 4; fila añadida en la revisión global"
+the Lotus,el Loto,juego,aprobado,"forma corta del Loto Rojo; un miembro es «un Loto» o «una Loto»; en uso desde la fase 4; fila añadida en la revisión global"
+the Archive,el Archivo,juego,aprobado,"forma corta del Archivo Viviente; en uso desde la fase 4; fila añadida en la revisión global"
+Mandate Malarkey,El embrollo del Mandato,juego,aprobado,"título de las misiones del Mandato en el acto 2; en uso desde la fase 5; fila añadida en la revisión global"
+Dreckapotheker,Dreckapotheker,jerga,aprobado,"no se traduce; su glosa «filth pharmacist» es «boticario de la mugre»"

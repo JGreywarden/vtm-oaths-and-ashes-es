@@ -1,7 +1,17 @@
+import json
+from types import SimpleNamespace
+
 from conftest import make_metadata
 
 from tools.cadenas import text_id
-from tools.construir import patch_metadata, patch_object, patch_source, translator
+from tools.construir import (
+    font_notice,
+    painter,
+    patch_metadata,
+    patch_object,
+    patch_source,
+    translator,
+)
 from tools.esquemas import SCHEMAS
 from tools.lector import Field, read_fields
 from tools.literales import read_literals
@@ -65,3 +75,25 @@ def test_patch_source_reads_the_metadata_with_its_own_format(tmp_path):
     source = tmp_path / METADATA.rsplit("/", 1)[-1]
     source.write_bytes(make_metadata(["internal_key"]))
     assert patch_source(source, CODE, {}) is None
+
+
+def image_labels(folder, labels):
+    folder.mkdir(exist_ok=True)
+    (folder / "imagenes.json").write_text(json.dumps(labels), encoding="utf-8")
+    return folder
+
+
+def test_painter_needs_image_labels(tmp_path):
+    assert painter(tmp_path, tmp_path, tmp_path) is None
+
+
+def test_painter_paints_nothing_without_its_font(tmp_path):
+    folder = image_labels(tmp_path / "t", {"mandos": {"mando": ["A"] * 8}})
+    paint = painter(folder, tmp_path, tmp_path)
+    assert paint(SimpleNamespace(objects={})) is False
+
+
+def test_font_notice_names_the_labels_left_without_font(tmp_path):
+    assert font_notice(tmp_path, tmp_path) == ""
+    folder = image_labels(tmp_path / "t", {"mandos": {"mando": ["A"] * 8}})
+    assert font_notice(folder, tmp_path) == "sin fuente para pintar: mandos"
