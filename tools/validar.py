@@ -10,6 +10,7 @@ from itertools import combinations
 from pathlib import Path
 
 from tools.cadenas import ZERO_WIDTH
+from tools.imagenes import label_errors, load_labels
 from tools.letras import ADVANCES, DEFAULT
 from tools.literales import MARKS
 from tools.rutas import CHARACTERS, GLOSSARY, ORIGINALS, TRANSLATION
@@ -34,6 +35,12 @@ CHARACTER_COLUMNS = ["nombre", "hablante", "genero", "quien_es", "tratamiento", 
 STATES = {"oficial", "aprobado", "propuesto", "pendiente"}
 ENFORCED = {"oficial", "aprobado"}
 INVISIBLE = ZERO_WIDTH
+LETTER = re.compile(r"[^\W\d_]")
+# en español el punto y la coma van después de las comillas de cierre, no antes
+INSIDE_QUOTE = re.compile(r"[.,]»")
+# un original que empieza así sigue una frase anterior: la minúscula inicial es correcta
+CONTINUED = ("…", "...", "-", "—")
+INTERFACE = "interfaz/"
 # el cuadro de diálogo no desplaza el texto: caben cuatro líneas. su ancho va en cuerpos
 # de letra: el recuadro mide 800 unidades y la letra 25 por el tamaño de texto de las
 # opciones, 1,1. comprobado con capturas del juego: lo que cabe y lo que no coinciden
@@ -185,6 +192,29 @@ def clean_spacing(en: str, es: str) -> bool:
     """sin caracteres invisibles ni dobles espacios nuevos, y con los mismos bordes."""
     doubled = "  " in es and "  " not in en
     return INVISIBLE not in es and not doubled and edges(en) == edges(es)
+
+
+def starts_lower(en: str, es: str) -> bool:
+    """la traducción empieza en minúscula y su original, en mayúscula."""
+    source = TAG.sub("", en).lstrip()
+    first_en, first_es = LETTER.search(source), LETTER.search(TAG.sub("", es))
+    if not first_en or not first_es or source.startswith(CONTINUED):
+        return False
+    return first_en[0].isupper() and first_es[0].islower()
+
+
+def typography_errors(en: str, es: str) -> list[str]:
+    """ortotipografía que se comprueba sola; un texto igual que su original no cuenta."""
+    shown, errors = TAG.sub("", es), []
+    if es == en:
+        return errors
+    if "..." in shown:
+        errors.append("tres puntos en vez de puntos suspensivos (…)")
+    if INSIDE_QUOTE.search(shown):
+        errors.append("punto o coma antes de las comillas de cierre")
+    if starts_lower(en, es):
+        errors.append("empieza en minúscula y el original, en mayúscula")
+    return errors
 
 
 def text_width(text: str) -> float:
@@ -350,7 +380,7 @@ def pair_errors(en: str, row: dict, terms: list[Term], kind: str = "") -> list[s
         errors.append("saltos de línea distintos del original")
     if not clean_spacing(en, es):
         errors.append("espacios distintos del original o caracteres invisibles")
-    errors += space_errors(en, es, kind)
+    errors += typography_errors(en, es) + space_errors(en, es, kind)
     missing = set(missing_terms(en, es, terms)) - set(row.get("sin_glosario", []))
     return errors + [f"falta el término del glosario: {term}" for term in sorted(missing)]
 
@@ -480,6 +510,22 @@ def twin_errors(files: dict[str, list[dict]]) -> list[str]:
     return errors
 
 
+def copy_errors(files: dict[str, list[dict]]) -> list[str]:
+    """un mismo texto en dos archivos de la interfaz lleva la misma traducción.
+
+    el juego guarda textos de muestra que copian una ficha (una fórmula, una banda): si
+    se corrige la ficha y no la copia, la versión vieja sigue dentro del juego. el id es
+    el del texto original, así que el mismo id es el mismo texto.
+    """
+    errors, seen = [], {}
+    for name, rows in files.items():
+        for row in rows if name.startswith(INTERFACE) else []:
+            first, es = seen.setdefault(row.get("id"), (name, row.get("es")))
+            if es != row.get("es"):
+                errors.append(f"{name}: {row.get('id')}: traducción distinta de la de {first}")
+    return errors
+
+
 def mark_errors(marks: list[tuple[str, str]], missions: list[tuple[str, str, str]]) -> list[str]:
     """el código busca su marca en el texto de la misión: la traducción lleva la marca traducida."""
     return [
@@ -511,7 +557,8 @@ def format_errors(folder: Path) -> list[str]:
     """errores de formato de todos los archivos; no necesita los originales."""
     loaded = {name: load_jsonl(path) for name, path in jsonl_files(folder).items()}
     errors = [f"{name}: {e}" for name, rows in loaded.items() for e in file_errors(rows)]
-    return errors + variant_errors(loaded) + twin_errors(loaded)
+    errors += variant_errors(loaded) + twin_errors(loaded) + copy_errors(loaded)
+    return errors + label_errors(load_labels(folder), text_width)
 
 
 def content_errors(folder: Path, originals: Path, terms: list[Term]) -> list[str]:

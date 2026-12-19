@@ -22,6 +22,7 @@ from tools.validar import (
     compare_errors,
     compile_terms,
     content_errors,
+    copy_errors,
     edges,
     file_errors,
     fits_box,
@@ -57,6 +58,7 @@ from tools.validar import (
     screen_lines,
     setting_kinds,
     space_errors,
+    starts_lower,
     stem,
     stems,
     story_kinds,
@@ -65,6 +67,7 @@ from tools.validar import (
     translated,
     twin_errors,
     twin_pairs,
+    typography_errors,
     untranslated,
     variant_errors,
     variant_group,
@@ -235,6 +238,49 @@ def test_pair_errors_reports_each_problem():
     row = {"id": "x", "es": "Pocos vampiros estarían de acuerdo. "}
     errors = pair_errors("Few <i>Kindred</i>\nwould agree.", row, TERMS)
     assert len(errors) == 4 and errors[3] == "falta el término del glosario: Kindred"
+
+
+def test_starts_lower_compares_the_first_letter_with_the_original():
+    assert starts_lower("We wait.", "esperamos.")
+    assert starts_lower("<i>We</i> wait.", "«<i>esperamos</i>».")
+    assert not starts_lower("We wait.", "Esperamos.")
+    assert not starts_lower("we wait.", "esperamos.")
+    assert not starts_lower("12 nights.", "12 noches.")
+
+
+def test_starts_lower_allows_a_line_that_continues_another():
+    assert not starts_lower("…And then?", "…¿y luego?")
+    assert not starts_lower("— So it goes.", "— así va.")
+
+
+def test_typography_errors_of_a_good_translation():
+    assert typography_errors("“Wait…” he says.", "«Espera…», dice.") == []
+    assert typography_errors("“Wait.”", "«Espera».") == []
+
+
+def test_typography_errors_reports_three_dots_and_marks_inside_the_quote():
+    assert typography_errors("Dusk...", "Ocaso...") == [
+        "tres puntos en vez de puntos suspensivos (…)"
+    ]
+    inside = ["punto o coma antes de las comillas de cierre"]
+    assert typography_errors("“Wait.”", "«Espera.»") == inside
+    assert typography_errors("“<i>Wait.</i>” Now.", "«<i>Espera.</i>» Ya.") == inside
+    assert typography_errors("“Wait,” he says.", "«Espera,» dice.") == inside
+
+
+def test_typography_errors_reports_a_lowercase_start():
+    assert typography_errors("We wait.", "esperamos.") == [
+        "empieza en minúscula y el original, en mayúscula"
+    ]
+
+
+def test_typography_errors_ignores_a_text_left_as_the_original():
+    assert typography_errors("Loading...", "Loading...") == []
+
+
+def test_pair_errors_includes_the_typography():
+    row = {"id": "x", "es": "esperamos..."}
+    assert len(pair_errors("We wait…", row, TERMS)) == 2
 
 
 def test_pair_errors_allows_a_declared_erratum_to_change_the_newlines():
@@ -508,12 +554,12 @@ def test_mission_kinds_sends_the_line_of_a_political_scene_to_the_mission_window
 
 def test_pair_errors_reports_overflow_only_where_it_is_shown():
     row = {"id": "x", "es": filled(BOX_LINES + 1)}
-    assert pair_errors("Hello.", row, TERMS) == []
+    assert pair_errors("hello.", row, TERMS) == []
     overflow = f"no cabe en el cuadro de diálogo: ocupa {BOX_LINES + 1} líneas"
-    assert pair_errors("Hello.", row, TERMS, "linea") == [overflow]
+    assert pair_errors("hello.", row, TERMS, "linea") == [overflow]
     option = {"id": "x", "es": "x" * (OPTION_WIDTH + 1)}
-    assert pair_errors("Go.", option, TERMS) == []
-    assert len(pair_errors("Go.", option, TERMS, "opcion")) == 1
+    assert pair_errors("go.", option, TERMS) == []
+    assert len(pair_errors("go.", option, TERMS, "opcion")) == 1
 
 
 def test_scene_kinds_keeps_lines_and_options_of_a_scene():
@@ -569,14 +615,14 @@ def test_compare_errors_reports_unknown_ids():
 
 def test_compare_errors_checks_the_box_for_the_given_ids():
     rows = [{"id": "a", "es": filled(BOX_LINES + 1)}, {"id": "b", "es": filled(BOX_LINES + 1)}]
-    errors = compare_errors(rows, {"a": "Hello.", "b": "Bye."}, TERMS, {"a": "linea"})
+    errors = compare_errors(rows, {"a": "hello.", "b": "bye."}, TERMS, {"a": "linea"})
     assert len(errors) == 1 and errors[0].startswith("a: no cabe en el cuadro")
 
 
 def test_compare_errors_checks_the_option_line_for_the_given_ids():
     rows = [{"id": "a", "es": "x" * (OPTION_WIDTH + 1)}, {"id": "b", "es": "Vete."}]
     kinds = {"a": "opcion", "b": "opcion"}
-    errors = compare_errors(rows, {"a": "Go.", "b": "Leave."}, TERMS, kinds)
+    errors = compare_errors(rows, {"a": "go.", "b": "Leave."}, TERMS, kinds)
     assert len(errors) == 1 and errors[0].startswith("a: no cabe en una línea de opción")
 
 
@@ -709,6 +755,34 @@ def test_format_errors_compares_alternative_routes(tmp_path):
     assert len(format_errors(folder)) == 1
 
 
+def test_copy_errors_asks_for_the_same_translation_across_interface_files():
+    card = [{"id": "aaaaaaaaaaaa", "es": "Efecto: calma."}]
+    files = {"interfaz/alquimia.jsonl": card, "interfaz/textos.jsonl": card}
+    assert copy_errors(files) == []
+    files["interfaz/textos.jsonl"] = [{"id": "aaaaaaaaaaaa", "es": "Efecto: te calma."}]
+    assert copy_errors(files) == [
+        "interfaz/textos.jsonl: aaaaaaaaaaaa: traducción distinta de la de interfaz/alquimia.jsonl"
+    ]
+
+
+def test_copy_errors_leaves_the_scenes_alone():
+    files = {
+        "escenas/DTA1-P1-1.jsonl": [{"id": "aaaaaaaaaaaa", "es": "Vete."}],
+        "escenas/DTA2-P1-1.jsonl": [{"id": "aaaaaaaaaaaa", "es": "Márchese."}],
+        "interfaz/textos.jsonl": [{"id": "aaaaaaaaaaaa", "es": "Salir."}],
+    }
+    assert copy_errors(files) == []
+
+
+def test_format_errors_compares_the_copies_of_an_interface_text(tmp_path):
+    folder = tmp_path / "traduccion"
+    write_jsonl(folder / "interfaz" / "alquimia.jsonl", [{"id": "aaaaaaaaaaaa", "es": "Calma."}])
+    write_jsonl(folder / "interfaz" / "textos.jsonl", [{"id": "aaaaaaaaaaaa", "es": "Calma."}])
+    assert format_errors(folder) == []
+    write_jsonl(folder / "interfaz" / "textos.jsonl", [{"id": "aaaaaaaaaaaa", "es": "Sosiego."}])
+    assert len(format_errors(folder)) == 1
+
+
 def test_content_errors_compares_with_the_originals(trees):
     folder, originals = trees
     assert content_errors(folder, originals, TERMS) == []
@@ -722,7 +796,7 @@ def test_content_errors_compares_with_the_originals(trees):
 def test_content_errors_checks_the_box_only_for_scene_lines(tmp_path):
     originals, folder = tmp_path / "originales", tmp_path / "traduccion"
     rows = [
-        {"id": "aaaaaaaaaaaa", "en": "Hello.", "tipo": "linea"},
+        {"id": "aaaaaaaaaaaa", "en": "hello.", "tipo": "linea"},
         {"id": "bbbbbbbbbbbb", "en": "Bye.", "tipo": "opcion"},
     ]
     write_jsonl(originals / "escenas" / "S.jsonl", rows)
@@ -736,8 +810,8 @@ def test_content_errors_checks_the_box_only_for_scene_lines(tmp_path):
 def test_content_errors_checks_the_width_only_for_scene_options(tmp_path):
     originals, folder = tmp_path / "originales", tmp_path / "traduccion"
     rows = [
-        {"id": "aaaaaaaaaaaa", "en": "Hello.", "tipo": "linea"},
-        {"id": "bbbbbbbbbbbb", "en": "Bye.", "tipo": "opcion"},
+        {"id": "aaaaaaaaaaaa", "en": "hello.", "tipo": "linea"},
+        {"id": "bbbbbbbbbbbb", "en": "bye.", "tipo": "opcion"},
     ]
     write_jsonl(originals / "escenas" / "S.jsonl", rows)
     wide = "x" * (OPTION_WIDTH + 1)
